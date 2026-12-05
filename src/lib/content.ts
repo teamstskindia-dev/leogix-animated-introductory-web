@@ -28,11 +28,21 @@ export type StmtToken =
   | { t: "b"; words: string[] }
   | { t: "hl"; words: string[] };
 
-export const STATEMENT: StmtToken[][] = [
-  [{ t: "w", s: "Leogix" }, { t: "w", s: "is" }, { t: "ic", icon: "brain", c: "var(--g2)" }, { t: "hl", words: ["real", "intelligence,"] }],
-  [{ t: "w", s: "not" }, { t: "w", s: "artificial." }, { t: "b", words: ["One", "ecosystem"] }],
-  [{ t: "w", s: "where" }, { t: "w", s: "every" }, { t: "w", s: "product" }, { t: "ic", icon: "network", c: "var(--g4)" }, { t: "w", s: "thinks" }, { t: "w", s: "together" }],
-  [{ t: "w", s: "and" }, { t: "w", s: "grows" }, { t: "ic", icon: "spark", c: "var(--g3)" }, { t: "hl", words: ["smarter", "every", "day."] }],
+/** Desktop lines → groups. On desktop a line's groups flow as one line; on phones each group is its own line. */
+export const STATEMENT: StmtToken[][][] = [
+  [
+    [{ t: "w", s: "Leogix" }, { t: "w", s: "is" }, { t: "ic", icon: "brain", c: "var(--g2)" }],
+    [{ t: "hl", words: ["real", "intelligence,"] }],
+  ],
+  [[{ t: "w", s: "not" }, { t: "w", s: "artificial." }, { t: "b", words: ["One", "ecosystem"] }]],
+  [
+    [{ t: "w", s: "where" }, { t: "w", s: "every" }, { t: "w", s: "product" }, { t: "ic", icon: "network", c: "var(--g4)" }],
+    [{ t: "w", s: "thinks" }, { t: "w", s: "together" }],
+  ],
+  [
+    [{ t: "w", s: "and" }, { t: "w", s: "grows" }, { t: "ic", icon: "spark", c: "var(--g3)" }],
+    [{ t: "hl", words: ["smarter", "every", "day."] }],
+  ],
 ];
 
 /* ---------- 03 product flow ---------- */

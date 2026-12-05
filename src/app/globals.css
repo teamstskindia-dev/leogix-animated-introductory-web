@@ -630,6 +630,9 @@
     border-bottom: 1.5px solid color-mix(in srgb, var(--g3) 50%, transparent);
     padding-bottom: 4px;
   }
+  .tlink span {
+    font-family: system-ui, sans-serif;
+  }
   .tt {
     border-radius: 24px;
     padding: 30px;
@@ -964,7 +967,7 @@
     background: var(--color-soon-bg);
     color: var(--color-soon);
   }
-  @media (max-width: 760px) {
+  @media (max-width: 767px) {
     .dock .lk {
       padding: 10px 12px;
       font-size: 14px;
@@ -1031,5 +1034,317 @@
   .glowbar::after,
   .cta .mesh {
     animation: none;
+  }
+}
+
+/* ======================================================================
+   MOBILE (≤767px) — the 390px-wide "Mobile view" design.
+   Every section is laid out on a 390px artboard scaled by --km, so the
+   numbers below are the design's own px values.
+   ====================================================================== */
+@layer components {
+  /* desktop-only / mobile-only blocks inside a section */
+  .m-only {
+    display: none;
+  }
+
+  /* about: on desktop a statement line's groups simply flow inside it */
+  .lg {
+    display: contents;
+  }
+
+  /* mobile product list (lives in the flow section, shown on phones only) */
+  .mitem .mhead,
+  .mitem .node,
+  .mitem .mdesc {
+    transition:
+      opacity 0.6s,
+      filter 0.6s,
+      transform 0.6s 0.15s;
+  }
+  .mitem .node {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--c) 16%, transparent),
+      0 12px 26px -8px color-mix(in srgb, var(--c) 55%, transparent);
+    transition: transform 0.5s var(--spring);
+  }
+  .mitem .node img {
+    width: 40px;
+  }
+  .mitem a.node:hover {
+    transform: scale(1.08);
+  }
+  .mitem.off .mhead {
+    opacity: 0.14;
+    filter: blur(3px);
+  }
+  .mitem.off .node {
+    transform: scale(0.7);
+  }
+  .mitem.off .mdesc {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .mmore {
+    transition: opacity 0.6s;
+  }
+  .mmore.off {
+    opacity: 0;
+  }
+  .mline-ghost {
+    position: absolute;
+    left: 32.75px;
+    width: 2.5px;
+    background: repeating-linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--g3) 12%, transparent) 0 2.5px,
+      transparent 2.5px 12px
+    );
+  }
+  .mline,
+  .mline-glow {
+    position: absolute;
+    background: linear-gradient(180deg, var(--g1), var(--g2) 25%, var(--g3) 50%, var(--g4) 75%, var(--g5));
+    border-radius: 4px;
+    clip-path: inset(0 0 100% 0);
+  }
+  .mline {
+    left: 32px;
+    width: 4px;
+  }
+  .mline-glow {
+    left: 28px;
+    width: 12px;
+    opacity: 0.35;
+    filter: blur(8px);
+  }
+  .mhead-ring {
+    position: absolute;
+    left: 25.5px;
+    top: 0;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--c, var(--g1));
+    opacity: 0;
+    will-change: transform;
+  }
+
+  @media (max-width: 767px) {
+    .d-only {
+      display: none !important;
+    }
+    .m-only {
+      display: block;
+    }
+
+    /* artboard: 390px wide, scaled to the phone */
+    .stage {
+      height: calc(var(--mh) * var(--km, 1) * 1px);
+    }
+    .art {
+      width: 390px;
+      height: calc(var(--mh) * 1px);
+      transform: scale(var(--km, 1));
+    }
+
+    .sub {
+      font-size: 16px;
+      line-height: 25px;
+    }
+
+    /* ---- about ---- */
+    .about-art {
+      gap: 28px;
+    }
+    .ln {
+      display: contents;
+      font-size: 28px;
+    }
+    .lg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+    }
+    .lg .ic {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+    }
+    .lg .ic svg {
+      width: 20px;
+      height: 20px;
+    }
+    .dv {
+      gap: 14px;
+      padding-top: 20px;
+    }
+    .dv i {
+      width: 90px;
+    }
+    .dv span {
+      width: 44px;
+      height: 44px;
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--g3) 16%, transparent),
+        0 8px 20px -6px color-mix(in srgb, var(--g3) 40%, transparent);
+    }
+    .mitem .node {
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--c) 16%, transparent),
+        0 12px 26px -8px color-mix(in srgb, var(--c) 55%, transparent);
+    }
+
+    /* ---- stats bento ---- */
+    .stats-art {
+      padding-top: 84px;
+    }
+    .eb2 {
+      height: 34px;
+    }
+    .bento {
+      grid-template-columns: 1fr;
+      grid-template-rows: 210px 440px 210px 210px 210px;
+      gap: 12px;
+      width: 350px;
+      margin-top: 39px;
+    }
+    .cell {
+      padding: 24px 25px 25px;
+    }
+    .cell .n i {
+      background: linear-gradient(135deg, #a25ed7, var(--g4) 55%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .cell .n.warm i {
+      background: linear-gradient(135deg, var(--g2), var(--g4));
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    .cell .n {
+      font-size: 58px;
+    }
+    .cell small {
+      line-height: 20px;
+    }
+    .cell.tall {
+      grid-row: auto;
+      padding: 24px 21px 25px 24px;
+    }
+    .cell.tall .cap {
+      margin-top: 15px;
+      line-height: 28px;
+      max-width: 190px;
+    }
+    .cell.tall p {
+      line-height: 21px;
+      max-width: 300px;
+    }
+
+    /* ---- beliefs ---- */
+    .believe-art {
+      padding: 70px 20px 0;
+    }
+    .glowbar {
+      left: 0;
+      right: 0;
+      -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
+    }
+    .brow {
+      grid-template-columns: 66px 1fr;
+      grid-template-rows: auto auto;
+      gap: 0;
+      align-items: start;
+      height: auto;
+      padding: 24px 0 28px;
+    }
+    .brow > :first-child {
+      grid-row: span 2;
+      margin-top: -3px;
+    }
+
+    /* ---- trust ---- */
+    .trust-art {
+      display: block;
+      padding: 24px 16px 32px;
+    }
+    .tcard {
+      width: 358px;
+      height: auto;
+      display: block;
+      border-radius: 28px;
+      padding: 40px 23px 41px;
+    }
+    .tlink {
+      margin-top: 18px;
+      border-bottom-width: 3px;
+    }
+    .tt {
+      padding: 23px 23px 25px;
+      height: 200px;
+    }
+    .tt .ic {
+      margin-bottom: 25px;
+    }
+    .tt small {
+      margin-top: 7px;
+      max-width: 255px;
+    }
+    .tlink {
+      gap: 5px;
+    }
+
+    /* ---- CTA + footer ---- */
+    .end-art {
+      padding: 16px 16px 0;
+    }
+    .cta {
+      height: 602px;
+      border-radius: 32px;
+      justify-content: flex-start;
+      padding-top: 69px;
+    }
+    .pc {
+      height: 50px;
+      padding: 0 16px 0 7px;
+    }
+    .fcol h4 {
+      margin-bottom: 11px;
+    }
+    .word {
+      font-size: 96px;
+      left: 20px;
+      right: 20px;
+      bottom: 30px;
+      text-align: left;
+    }
+
+    /* ---- floating nav ---- */
+    .dock {
+      bottom: max(24px, calc(100svh - 764px * var(--km, 1)));
+    }
+    .dock.solid {
+      bottom: 16px;
+    }
+    .dock .lk {
+      padding: 10px 14px;
+    }
+  }
+  @media (max-width: 374px) {
+    .dock .lk {
+      padding: 10px 10px;
+    }
   }
 }

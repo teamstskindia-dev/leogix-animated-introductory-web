@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import Stage from "./Stage";
 import TallSilk from "./TallSilk";
 
-function Cell({ n, unit, title, text, tint }: { n: ReactNode; unit?: string; title: string; text: string; tint?: boolean }) {
+function Cell({ n, unit, title, text, tint, warm }: { n: ReactNode; unit?: string; title: string; text: string; tint?: boolean; warm?: boolean }) {
   return (
     <div className={tint ? "cell tint" : "cell"}>
-      <div className="n">
+      <div className={warm ? "n warm" : "n"}>
         {n}
         {unit && <i>{unit}</i>}
       </div>
@@ -19,14 +19,14 @@ function Cell({ n, unit, title, text, tint }: { n: ReactNode; unit?: string; tit
 
 export default function Stats() {
   return (
-    <Stage h={1060} id="ecoStage" artClassName="stats-art">
+    <Stage h={1060} mh={1737} id="ecoStage" artClassName="stats-art">
       <div className="eb2">What Leogix changes</div>
-      <h2 className="mt-[22px] text-center text-[52px] leading-[1.08] font-medium tracking-[-0.03em]">
+      <h2 className="mt-[22px] text-center text-[52px] leading-[1.08] font-medium tracking-[-0.03em] max-md:mt-[19.5px] max-md:text-[34px] max-md:leading-[37px]">
         One ecosystem,
         <br />
         <span className="text-mute">always getting smarter.</span>
       </h2>
-      <p className="sub mt-[18px] max-w-[520px] text-center text-[16px]">
+      <p className="sub mt-[18px] max-w-[520px] text-center text-[16px] max-md:mt-[17.5px] max-md:max-w-[340px] max-md:text-[15px] max-md:leading-[23px]">
         Every Leogix product learns, shares and improves together, so the whole ecosystem grows wiser with every use.
       </p>
 
@@ -44,7 +44,7 @@ export default function Stats() {
         </div>
         <Cell n="3+" unit={" products"} title="One growing family" text="Sales, Ask and Support today, with more on the way." />
         <Cell n="0" unit={" silos"} title="Everything connected" text="Knowledge and context flow freely across every Leogix product." tint />
-        <Cell n={<span className="sym">∞</span>} unit={" learning"} title="Smarter every day" text="What one product learns, every product knows." />
+        <Cell warm n={<span className="sym">∞</span>} unit={" learning"} title="Smarter every day" text="What one product learns, every product knows." />
       </div>
     </Stage>
   );

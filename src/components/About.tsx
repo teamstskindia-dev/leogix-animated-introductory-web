@@ -37,37 +37,41 @@ export default function About() {
   }, []);
 
   return (
-    <Stage h={640} artClassName="about-art">
+    <Stage h={640} mh={598} artClassName="about-art">
         <div className="eb">ABOUT LEOGIX</div>
-        <div ref={stmtRef} className="flex flex-col items-center gap-1.5">
+        <div ref={stmtRef} className="flex flex-col items-center gap-1.5 max-md:gap-[1.5px]">
           {STATEMENT.map((line, li) => (
             <div key={li} className="ln">
-              {line.map((tok, ti) => {
-                switch (tok.t) {
-                  case "w":
-                    return (
-                      <span key={ti} className="wd">
-                        {tok.s}
-                      </span>
-                    );
-                  case "ic": {
-                    const Icon = Icons[tok.icon];
-                    return (
-                      <span key={ti} className="ic pre" style={{ "--c": tok.c } as CSSProperties}>
-                        <Icon />
-                      </span>
-                    );
-                  }
-                  case "b":
-                    return <b key={ti}>{inlineWords(tok.words)}</b>;
-                  case "hl":
-                    return (
-                      <span key={ti} className="hl">
-                        {inlineWords(tok.words)}
-                      </span>
-                    );
-                }
-              })}
+              {line.map((group, gi) => (
+                <div key={gi} className="lg">
+                  {group.map((tok, ti) => {
+                    switch (tok.t) {
+                      case "w":
+                        return (
+                          <span key={ti} className="wd">
+                            {tok.s}
+                          </span>
+                        );
+                      case "ic": {
+                        const Icon = Icons[tok.icon];
+                        return (
+                          <span key={ti} className="ic pre" style={{ "--c": tok.c } as CSSProperties}>
+                            <Icon />
+                          </span>
+                        );
+                      }
+                      case "b":
+                        return <b key={ti}>{inlineWords(tok.words)}</b>;
+                      case "hl":
+                        return (
+                          <span key={ti} className="hl">
+                            {inlineWords(tok.words)}
+                          </span>
+                        );
+                    }
+                  })}
+                </div>
+              ))}
             </div>
           ))}
         </div>

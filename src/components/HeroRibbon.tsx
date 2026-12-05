@@ -8,5 +8,5 @@ import { useCanvasLoop } from "@/lib/useCanvasLoop";
 export default function HeroRibbon() {
   const ref = useRef<HTMLCanvasElement>(null);
   useCanvasLoop(ref, createRibbon);
-  return <canvas ref={ref} width={RIBBON_W} height={RIBBON_H} aria-hidden className="absolute bottom-0 left-0 h-[560px] w-[1440px]" />;
+  return <canvas ref={ref} width={RIBBON_W} height={RIBBON_H} aria-hidden className="absolute bottom-0 left-0 h-[560px] w-[1440px] max-md:left-[-265px] max-md:h-[380px] max-md:w-[920px]" />;
 }

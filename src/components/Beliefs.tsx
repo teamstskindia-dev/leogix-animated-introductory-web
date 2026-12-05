@@ -31,7 +31,12 @@ export default function Beliefs() {
         row.classList.toggle("dim", j < active);
       });
       bar.classList.toggle("off", active < 0);
-      if (active >= 0) bar.style.transform = `translateY(${active * 190}px)`;
+      if (active >= 0) {
+        // follow the row's real box: rows are 190px on desktop but vary on phones
+        const row = rows[active];
+        bar.style.transform = `translateY(${row.offsetTop}px)`;
+        bar.style.height = `${row.offsetHeight}px`;
+      }
     };
 
     if (prefersReducedMotion()) {
@@ -200,28 +205,34 @@ export default function Beliefs() {
   }, []);
 
   return (
-    <Stage h={1120} id="beliefStage" className="my-10 rounded-[32px]" artClassName="believe-art">
-      <div className="flex items-end justify-between gap-10">
+    <Stage
+      h={1120}
+      mh={902}
+      id="beliefStage"
+      className="my-10 rounded-[32px] max-md:my-[calc(24px*var(--km))] max-md:rounded-[calc(28px*var(--km))]"
+      artClassName="believe-art"
+    >
+      <div className="flex items-end justify-between gap-10 max-md:flex-col max-md:items-start max-md:gap-[17px]">
         <div>
           <div className="eb">WHAT WE BELIEVE</div>
-          <h2 className="mt-[18px] text-[60px] leading-[1.05] font-medium tracking-[-0.03em]">
+          <h2 className="mt-[18px] text-[60px] leading-[1.05] font-medium tracking-[-0.03em] max-md:mt-[18px] max-md:text-[40px] max-md:leading-[42px]">
             What makes
             <br />
-            intelligence <em className="grad-text font-light italic">real.</em>
+            intelligence <em className="grad-text font-light italic max-md:bg-[linear-gradient(90deg,#b54fc7,#9457e9)]">real<span className="max-md:[-webkit-text-fill-color:#fff]">.</span></em>
           </h2>
         </div>
-        <p className="max-w-[380px] text-[17px] leading-[1.55] text-white/60">
+        <p className="max-w-[380px] text-[17px] leading-[1.55] text-white/60 max-md:max-w-none max-md:text-[15px] max-md:leading-[23px]">
           Artificial intelligence answers. Real intelligence understands. These four ideas shape every Leogix product.
         </p>
       </div>
 
-      <div ref={rowsRef} className="relative mt-20">
+      <div ref={rowsRef} className="relative mt-20 max-md:mt-[35px]">
         <div className="glowbar off" />
         {BELIEFS.map((b) => (
           <div key={b.no} className="brow pre">
-            <span className="text-[84px] font-extralight tracking-[-0.04em] text-white/90">{b.no}</span>
-            <h3 className="text-[36px] font-semibold tracking-[-0.02em]">{b.title}</h3>
-            <p className="text-[17px] leading-[1.55] text-white/70">{b.text}</p>
+            <span className="text-[84px] font-extralight tracking-[-0.04em] text-white/90 max-md:text-[40px] max-md:leading-none">{b.no}</span>
+            <h3 className="text-[36px] font-semibold tracking-[-0.02em] max-md:text-[22px] max-md:leading-[26px]">{b.title}</h3>
+            <p className="text-[17px] leading-[1.55] text-white/70 max-md:mt-[9px] max-md:text-[15px] max-md:leading-[23px]">{b.text}</p>
           </div>
         ))}
       </div>

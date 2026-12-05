@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import Stage from "./Stage";
+import FlowMobile from "./FlowMobile";
 import { FLOW_PATH, FLOW_STOPS } from "@/lib/content";
 import { clamp, cn, onScrollResize, prefersReducedMotion } from "@/lib/utils";
 
@@ -99,7 +100,14 @@ export default function Flow() {
       raf = cur === target ? 0 : requestAnimationFrame(tick);
     };
 
+    let wasHidden = false;
     const upd = () => {
+      // phones use FlowMobile; this desktop rope is display:none there
+      if (!root.offsetParent) return void (wasHidden = true);
+      if (wasHidden) {
+        wasHidden = false;
+        centre(); // fonts/widths were unmeasurable while hidden
+      }
       const r = stage.getBoundingClientRect();
       const k = r.width / 1440;
       target = reduce ? len : clamp(lengthAt((innerHeight * TIP - r.top) / k), 0, len);
@@ -125,8 +133,9 @@ export default function Flow() {
   }, []);
 
   return (
-    <Stage h={2160} id="flowStage" artClassName="flow-art">
-      <div ref={rootRef} className="absolute inset-0">
+    <Stage h={2160} mh={1287} id="flowStage" artClassName="flow-art">
+      <FlowMobile />
+      <div ref={rootRef} className="d-only absolute inset-0">
         <div className="absolute inset-x-0 top-[120px] flex flex-col items-center gap-[18px] text-center">
           <div className="eb">THE LEOGIX FAMILY</div>
           <h2 className="text-[56px] leading-[1.05] font-medium tracking-[-0.03em]">

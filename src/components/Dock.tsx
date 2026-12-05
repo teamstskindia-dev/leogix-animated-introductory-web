@@ -44,8 +44,9 @@ export default function Dock() {
         setCompact(false);
         lastY = y;
       }
-      const k = end.clientWidth / ARTBOARD;
-      setGone(end.getBoundingClientRect().top + 700 * k < innerHeight);
+      // hide over the footer: once the CTA card has fully scrolled into view (desktop and phone layouts)
+      const cta = end.querySelector<HTMLElement>(".cta");
+      setGone(!!cta && cta.getBoundingClientRect().bottom + 20 * (end.clientWidth / ARTBOARD) < innerHeight);
       let cur = "home";
       secs.forEach((s) => {
         if (s && s.getBoundingClientRect().top < innerHeight * 0.45) cur = s.id;
