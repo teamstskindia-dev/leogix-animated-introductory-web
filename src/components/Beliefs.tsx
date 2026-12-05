@@ -3,24 +3,38 @@
 import { useEffect, useRef } from "react";
 import Stage from "./Stage";
 import { BELIEFS } from "@/lib/content";
-import { clamp, onScrollResize, prefersReducedMotion } from "@/lib/utils";
+import { onScrollResize, prefersReducedMotion } from "@/lib/utils";
+
+/** Fraction of the screen height a point's top line must pass before it appears. */
+const REVEAL = 0.72;
 
 export default function Beliefs() {
   const rowsRef = useRef<HTMLDivElement>(null);
 
+  // points come in one by one as you scroll: a row appears once its top line passes
+  // REVEAL of the screen height; the newest one is lit by the glow bar, earlier ones dim
   useEffect(() => {
     const wrap = rowsRef.current;
-    const st = wrap?.closest<HTMLElement>(".stage");
-    if (!wrap || !st) return;
+    if (!wrap) return;
     const rows = Array.from(wrap.querySelectorAll<HTMLElement>(".brow"));
     const bar = wrap.querySelector<HTMLElement>(".glowbar")!;
-    const reduce = prefersReducedMotion();
+    if (prefersReducedMotion()) {
+      rows.forEach((row) => row.classList.remove("pre", "dim"));
+      bar.style.transform = "translateY(0)";
+      bar.classList.remove("off");
+      return;
+    }
     return onScrollResize(() => {
-      const r = st.getBoundingClientRect();
-      const p = clamp((innerHeight * 0.6 - r.top - r.height * 0.3) / (r.height * 0.6), 0, 0.999);
-      const i = reduce ? 0 : Math.floor(p * 4);
-      rows.forEach((row, j) => row.classList.toggle("dim", !reduce && j !== i));
-      bar.style.transform = `translateY(${i * 190}px)`;
+      const line = innerHeight * REVEAL;
+      let active = -1;
+      rows.forEach((row, j) => {
+        const shown = row.getBoundingClientRect().top < line;
+        row.classList.toggle("pre", !shown);
+        if (shown) active = j;
+      });
+      rows.forEach((row, j) => row.classList.toggle("dim", j < active));
+      bar.classList.toggle("off", active < 0);
+      if (active >= 0) bar.style.transform = `translateY(${active * 190}px)`;
     });
   }, []);
 
@@ -41,9 +55,9 @@ export default function Beliefs() {
       </div>
 
       <div ref={rowsRef} className="relative mt-20">
-        <div className="glowbar" />
-        {BELIEFS.map((b, j) => (
-          <div key={b.no} className={j === 0 ? "brow" : "brow dim"}>
+        <div className="glowbar off" />
+        {BELIEFS.map((b) => (
+          <div key={b.no} className="brow pre">
             <span className="text-[84px] font-extralight tracking-[-0.04em] text-white/90">{b.no}</span>
             <h3 className="text-[36px] font-semibold tracking-[-0.02em]">{b.title}</h3>
             <p className="text-[17px] leading-[1.55] text-white/70">{b.text}</p>

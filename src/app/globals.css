@@ -530,7 +530,9 @@
     top: 0;
     pointer-events: none;
     opacity: 0.5;
-    transition: transform 0.8s cubic-bezier(0.6, 0.05, 0.2, 1);
+    transition:
+      transform 0.8s cubic-bezier(0.6, 0.05, 0.2, 1),
+      opacity 0.6s;
     background: linear-gradient(
       90deg,
       transparent 0%,
@@ -569,6 +571,26 @@
   }
   .brow.dim {
     opacity: 0.28;
+  }
+  .glowbar.off {
+    opacity: 0;
+  }
+  /* one-by-one reveal: number, then title, then text slide up into place */
+  .brow > * {
+    transition:
+      opacity 0.6s ease,
+      transform 0.8s var(--ease-out);
+  }
+  .brow > :nth-child(2) {
+    transition-delay: 0.08s;
+  }
+  .brow > :nth-child(3) {
+    transition-delay: 0.16s;
+  }
+  .brow.pre > * {
+    opacity: 0;
+    transform: translateY(28px);
+    transition-delay: 0s;
   }
 
   /* ---------- 06 trust ---------- */
