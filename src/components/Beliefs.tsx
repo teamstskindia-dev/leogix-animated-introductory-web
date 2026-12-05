@@ -9,8 +9,10 @@ import { getLenis } from "@/lib/smooth";
 /* Step-by-step scrolling for this section only: one scroll gesture = one point. */
 const ANCHOR = 0.6; // the active point rests at 60% of the screen height
 const GATE = 0.3; // a gesture this close (× screen height) to the first/last point locks in
-const STEP_MS = 850; // length of the glide to the next point
-const QUIET_MS = 220; // a gesture ends after this long without wheel events
+const STEP_MS = 800; // length of the glide to the next point
+const GAP_MS = 140; // a pause this long between wheel events starts a new gesture
+const HOLD_MS = 300; // still pushing hard this long after a glide → take the next step anyway
+const PUSH_MS = 300; // a swipe speeding up counts once: no second "new push" within this window
 
 export default function Beliefs() {
   const rowsRef = useRef<HTMLDivElement>(null);
@@ -48,14 +50,29 @@ export default function Beliefs() {
     let engaged = false; // scroll is locked to the steps
     let idx = -1;
     let gliding = false;
-    let busyUntil = 0;
-    let quietUntil = 0;
+    let queued = 0; // a step asked for during a glide (+1 / -1), run when it lands
+    let lastStepAt = 0;
+
+    /** Move one point in direction `dir`; false when there is no point that way (lock released). */
+    const step = (dir: number) => {
+      if (dir > 0 && idx < N - 1) return go(idx + 1), true;
+      if (dir < 0 && idx > 0) return go(idx - 1), true;
+      engaged = false; // past 04 / before 01: hand scrolling back to the page
+      return false;
+    };
+
+    const land = () => {
+      gliding = false;
+      const d = queued;
+      queued = 0;
+      if (d && engaged) step(d);
+    };
 
     const go = (i: number) => {
       idx = i;
       engaged = true;
       gliding = true;
-      busyUntil = performance.now() + STEP_MS;
+      lastStepAt = performance.now();
       show(i);
       const y = pos(i);
       const lenis = getLenis();
@@ -65,42 +82,53 @@ export default function Beliefs() {
           easing: (t) => 1 - Math.pow(1 - t, 3),
           lock: true,
           force: true,
-          onComplete: () => (gliding = false),
+          onComplete: land,
         });
       } else {
         window.scrollTo({ top: y, behavior: "smooth" });
-        setTimeout(() => (gliding = false), STEP_MS);
+        setTimeout(land, STEP_MS);
       }
     };
 
+    // --- telling a new scroll gesture apart from the tail of the previous one ---
+    let lastT = 0;
+    let lastSign = 0;
+    let lastFreshAt = 0;
+    let recent: number[] = [];
+    const isFresh = (dy: number, now: number) => {
+      const a = Math.abs(dy);
+      const sign = Math.sign(dy);
+      const peak = recent.length ? Math.max(...recent) : 0;
+      const fresh =
+        now - lastT > GAP_MS || // paused, then scrolled again
+        sign !== lastSign || // changed direction
+        // a new push on top of fading momentum (not the same swipe still speeding up)
+        (now - lastFreshAt > PUSH_MS && a >= 12 && a > peak * 1.5) ||
+        (now - lastStepAt > STEP_MS + HOLD_MS && a >= 25); // still pushing hard: keep moving
+      lastT = now;
+      lastSign = sign;
+      if (fresh) lastFreshAt = now;
+      recent = [...recent.slice(-2), a];
+      return fresh;
+    };
+
     /** Handle one scroll input (dy > 0 = down). Returns true if this section consumed it. */
-    const gesture = (dy: number) => {
-      const now = performance.now();
+    const gesture = (dy: number, fresh: boolean) => {
       if (engaged) {
-        // swallow the rest of the gesture that caused the last step, however big it was
-        if (now < busyUntil || now < quietUntil) {
-          quietUntil = now + QUIET_MS;
+        if (!fresh) return true; // rest of a gesture that already moved a point: swallow it
+        if (gliding) {
+          queued = Math.sign(dy); // don't drop it: take that step as soon as this glide lands
           return true;
         }
-        quietUntil = now + QUIET_MS;
-        if (dy > 0 && idx < N - 1) return go(idx + 1), true;
-        if (dy < 0 && idx > 0) return go(idx - 1), true;
-        engaged = false; // past the last / before the first point: let the page scroll on
-        return false;
+        return step(Math.sign(dy));
       }
       // not locked yet: lock in when a gesture would reach (or jump past) the first/last point
       const y = target();
       const gate = innerHeight * GATE;
       const first = pos(0);
       const last = pos(N - 1);
-      if (dy > 0 && y < first + 2 && y + dy >= first - gate) {
-        quietUntil = now + QUIET_MS;
-        return go(0), true;
-      }
-      if (dy < 0 && y > last - 2 && y + dy <= last + gate) {
-        quietUntil = now + QUIET_MS;
-        return go(N - 1), true;
-      }
+      if (dy > 0 && y < first + 2 && y + dy >= first - gate) return go(0), true;
+      if (dy < 0 && y > last - 2 && y + dy <= last + gate) return go(N - 1), true;
       return false;
     };
 
@@ -111,7 +139,7 @@ export default function Beliefs() {
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || blocked(e.target) || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-      if (gesture(dy)) {
+      if (gesture(dy, isFresh(dy, performance.now()))) {
         e.preventDefault();
         e.stopPropagation(); // keep Lenis from also scrolling
       }
@@ -123,7 +151,8 @@ export default function Beliefs() {
       if (!(e.key in KEYS) || blocked(el) || el?.closest?.("input, textarea, select, [contenteditable]")) return;
       let dy = KEYS[e.key];
       if (Math.abs(dy) === 1) dy *= innerHeight * 0.9 * (e.key === " " && e.shiftKey ? -1 : 1);
-      if (gesture(dy)) e.preventDefault();
+      const fresh = !e.repeat || performance.now() - lastStepAt > STEP_MS;
+      if (gesture(dy, fresh)) e.preventDefault();
     };
 
     // touch: one swipe = one step
@@ -138,8 +167,7 @@ export default function Beliefs() {
       if (swipe === "none") {
         const dy = ty - e.touches[0].clientY;
         if (Math.abs(dy) < 24) return engaged && e.cancelable && e.preventDefault();
-        quietUntil = 0; // a new swipe is always a new gesture
-        swipe = gesture(dy) ? "step" : "pass";
+        swipe = gesture(dy, true) ? "step" : "pass"; // every swipe is a new gesture
       }
       if (swipe === "step" && e.cancelable) e.preventDefault();
     };
