@@ -246,7 +246,13 @@ export default function Flow() {
                 <div className="pend-card">
                   <Node
                     className="node"
-                    {...(s.href ? { href: s.href, "aria-label": `Open Leogix ${s.right.charAt(0)}${s.right.slice(1).toLowerCase()}` } : {})}
+                    {...(s.href
+                    ? {
+                        href: s.href,
+                        "aria-label": `Open Leogix ${s.right.charAt(0)}${s.right.slice(1).toLowerCase()}`,
+                        ...(s.newTab ? { target: "_blank", rel: "noopener" } : {}),
+                      }
+                    : {})}
                   >
                     <img src={s.logo} alt="" />
                   </Node>

@@ -49,6 +49,9 @@ export const STATEMENT: StmtToken[][][] = [
 export const FLOW_PATH =
   "M720 300 L720 430 C720 540 900 540 870 625 C845 690 755 670 770 615 C785 560 870 590 815 680 C740 790 430 720 430 840 C430 990 1010 1060 1010 1240 C1010 1350 870 1390 830 1460 C800 1515 715 1500 730 1450 C745 1400 830 1430 775 1515 C705 1610 500 1520 500 1640 C500 1790 930 1820 930 1990";
 
+/** Leogix Sales lives at leogix.com/products/sales (the sales-frontend app, see next.config.ts). */
+export const SALES_PATH = "/products/sales";
+
 export const FLOW_STOPS: Array<{
   left: string;
   right: string;
@@ -58,10 +61,12 @@ export const FLOW_STOPS: Array<{
   c: string;
   /** where clicking the node's icon takes you */
   href?: string;
+  /** open href in a new tab */
+  newTab?: boolean;
   desc: { text: string; x: number; y: number; align: "left" | "right"; tag?: "live" | "soon" };
 }> = [
   { left: "ONE", right: "CORE", logo: LOGO.mark, x: 720, y: 430, c: "var(--g1)", desc: { text: "One brain that learns from every conversation and shares it with every product.", x: 278, y: 490, align: "right" } },
-  { left: "LEOGIX", right: "SALES", logo: LOGO.sales, x: 430, y: 840, c: "var(--g2)", href: "https://crm.tsktechnologies.in/", desc: { text: "Calls every lead, follows up and books the site visit.", x: 44, y: 900, align: "right", tag: "live" } },
+  { left: "LEOGIX", right: "SALES", logo: LOGO.sales, x: 430, y: 840, c: "var(--g2)", href: SALES_PATH, newTab: true, desc: { text: "Calls every lead, follows up and books the site visit.", x: 44, y: 900, align: "right", tag: "live" } },
   { left: "LEOGIX", right: "ASK", logo: LOGO.ask, x: 1010, y: 1240, c: "var(--g3)", href: "https://ask.leogix.com/", desc: { text: "Answers any question in plain, simple words.", x: 1066, y: 1300, align: "left", tag: "live" } },
   { left: "LEOGIX", right: "SUPPORT", logo: LOGO.support, x: 500, y: 1640, c: "var(--g4)", desc: { text: "Picks up when your customers need help after the sale.", x: 114, y: 1700, align: "right", tag: "soon" } },
 ];

@@ -109,7 +109,13 @@ export default function FlowMobile() {
               <div key={s.right} className="mitem off relative flex gap-4" style={{ "--c": s.c } as CSSProperties}>
                 <Node
                   className="node"
-                  {...(s.href ? { href: s.href, "aria-label": `Open Leogix ${s.right.charAt(0)}${s.right.slice(1).toLowerCase()}` } : {})}
+                  {...(s.href
+                    ? {
+                        href: s.href,
+                        "aria-label": `Open Leogix ${s.right.charAt(0)}${s.right.slice(1).toLowerCase()}`,
+                        ...(s.newTab ? { target: "_blank", rel: "noopener" } : {}),
+                      }
+                    : {})}
                 >
                   <img src={s.logo} alt="" />
                 </Node>

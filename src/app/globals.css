@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* the Leogix Sales app (its own Next.js app in sales-frontend/) has its own stylesheet */
+@source not "../../sales-frontend";
 @import "lenis/dist/lenis.css";
 
 /* ------------------------------------------------------------------
