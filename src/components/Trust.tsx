@@ -29,7 +29,7 @@ export default function Trust() {
   }, []);
 
   return (
-    <Stage h={860} mh={1262.5} id="trustStage" artClassName="trust-art">
+    <Stage h={860} mh={1262.5} id="trustStage" className="stack-next stack-card" artClassName="trust-art">
       <div className="tcard">
         <div>
           <div className="eb">TRUST</div>

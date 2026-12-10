@@ -5,6 +5,7 @@ import Stage from "./Stage";
 import { Icons } from "./icons";
 import { LOGO, STATEMENT } from "@/lib/content";
 import { clamp, onScrollResize, prefersReducedMotion } from "@/lib/utils";
+import { heroPinPhases } from "@/lib/heroPin";
 
 /** Inline words inside <b>/.hl keep normal spaces (they're not flex items). */
 const inlineWords = (words: string[]) =>
@@ -25,9 +26,10 @@ export default function About() {
     // words and icon tiles, in reading order
     const toks = Array.from(stmt.querySelectorAll<HTMLElement>(".wd, .ic"));
     const reduce = prefersReducedMotion();
+    const pin = stage.closest(".hero-pin"); // pinned under the hero: driven by its read phase
     return onScrollResize(() => {
       const r = stage.getBoundingClientRect();
-      const p = reduce ? 1 : clamp((innerHeight * 0.8 - r.top) / (r.height * 0.75));
+      const p = reduce ? 1 : pin ? heroPinPhases(pin).read : clamp((innerHeight * 0.8 - r.top) / (r.height * 0.75));
       const k = Math.round(p * toks.length);
       toks.forEach((t, i) => {
         if (t.classList.contains("ic")) t.classList.toggle("pre", i >= k);

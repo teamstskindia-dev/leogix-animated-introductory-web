@@ -78,7 +78,7 @@ export const BELIEFS = [
 export const TRUST = [
   { icon: "key", c: "var(--g2)", title: "Your data stays yours", text: "Leogix never sells your data, and you decide what’s kept." },
   { icon: "shield", c: "var(--g3)", title: "Private by design", text: "Each business’s information is kept separate and protected." },
-  { icon: "userCheck", c: "var(--g4)", title: "Honest AI", text: "Always says it’s AI, and hands over to a person when needed." },
+  { icon: "userCheck", c: "var(--g4)", title: "Honest RI", text: "Always says it’s RI, and hands over to a person when needed." },
   { icon: "refresh", c: "var(--g5)", title: "Always improving safely", text: "Every update is tested before it reaches you." },
 ] as const;
 
@@ -88,6 +88,6 @@ export type FooterLink = { label: string; href?: string; soon?: boolean; contact
 export const FOOTER: Array<{ title: string; links: FooterLink[] }> = [
   { title: "PRODUCTS", links: [{ label: "Leogix Sales", href: "#flowStage" }, { label: "Leogix Ask", href: "#flowStage" }, { label: "Leogix Support", href: "#flowStage", soon: true }] },
   { title: "COMPANY", links: [{ label: "About", href: "#beliefStage" }, { label: "Careers", href: "#" }, { label: "Contact", contact: true }] },
-  { title: "TRUST", links: [{ label: "Security", href: "#trustStage" }, { label: "Privacy", href: "#trustStage" }, { label: "Responsible AI", href: "#trustStage" }] },
+  { title: "TRUST", links: [{ label: "Security", href: "#trustStage" }, { label: "Privacy", href: "#trustStage" }, { label: "Responsible RI", href: "#trustStage" }] },
   { title: "LEGAL", links: [{ label: "Terms", href: "#" }, { label: "Privacy policy", href: "#" }, { label: "Cookies", href: "#" }] },
 ];

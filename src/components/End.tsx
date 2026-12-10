@@ -6,9 +6,54 @@ import { ArrowRight, ArrowUp } from "./icons";
 import { FOOTER, LOGO, PRODUCTS } from "@/lib/content";
 import { onScrollResize, prefersReducedMotion } from "@/lib/utils";
 import { openContact, scrollToTarget } from "@/lib/smooth";
+import { createBlobField } from "@/lib/blobs";
+import SplashCursor from "./SplashCursor";
 
 export default function End() {
   const wordRef = useRef<HTMLDivElement>(null);
+  const meshRef = useRef<HTMLDivElement>(null);
+
+  // the colour blobs: corner to corner across the card, then wandering, never merged (see lib/blobs.ts)
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const els = Array.from(mesh.children) as HTMLElement[];
+    const field = createBlobField();
+    const place = () => {
+      const W = mesh.clientWidth;
+      const H = mesh.clientHeight;
+      field.blobs.forEach((b, i) => {
+        const el = els[i];
+        const x = b.p.x * W - el.offsetWidth / 2;
+        const y = b.p.y * H - el.offsetHeight / 2;
+        el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      });
+    };
+    place();
+    if (prefersReducedMotion()) return;
+
+    // runs only while the card is on screen: the blobs are still in their corners when it first scrolls
+    // into view, and carry on from where they were when it comes back
+    let raf = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      // a dropped or background frame must not jump the blobs
+      if (last) field.step(Math.min(now - last, 50) / 1000, mesh.clientWidth, mesh.clientHeight);
+      last = now;
+      place();
+      raf = requestAnimationFrame(frame);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      raf = e.isIntersecting ? requestAnimationFrame(frame) : 0;
+    });
+    io.observe(mesh);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, []);
 
   // the giant LEOGIX wordmark rises into place as the page bottoms out
   useEffect(() => {
@@ -25,8 +70,17 @@ export default function End() {
   return (
     <Stage h={1480} mh={1315} id="endStage" artClassName="end-art">
       <div className="cta">
-        <div className="mesh" />
+        {/* five colour blobs, moved by lib/blobs.ts */}
+        <div ref={meshRef} className="mesh">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
         <div className="veil" />
+        {/* fluid ink that follows the pointer, over the colours and under the copy */}
+        <SplashCursor />
         <div className="eb">THE LEOGIX ECOSYSTEM</div>
         <h2 className="mt-[22px] text-[84px] leading-none font-medium tracking-[-0.04em] max-md:mt-[23.5px] max-md:text-[46px]">
           Step into <em className="font-light italic">real</em>
@@ -65,7 +119,7 @@ export default function End() {
               Leogix
             </div>
             <p className="mt-4 max-w-[300px] text-[15px] leading-[1.55] text-grey max-md:mt-[15px] max-md:max-w-[330px] max-md:leading-[23px]">
-              Real intelligence, not artificial. One ecosystem of AI products that think, learn and work together.
+              Real intelligence, not artificial. One ecosystem of RI products that think, learn and work together.
             </p>
           </div>
           {FOOTER.map((col) => (

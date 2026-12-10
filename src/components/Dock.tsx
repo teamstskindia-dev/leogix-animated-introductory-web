@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chevron } from "./icons";
 import { LOGO, PRODUCTS } from "@/lib/content";
 import { ARTBOARD, cn, onScrollResize } from "@/lib/utils";
+import { heroPinPhases } from "@/lib/heroPin";
 
 const SECTIONS = ["home", "flowStage", "ecoStage", "beliefStage", "trustStage"] as const;
 
@@ -24,12 +25,14 @@ export default function Dock() {
     const hero = document.getElementById("home");
     const end = document.getElementById("endStage");
     if (!hero || !end) return;
+    // the hero is pinned, so "past the hero" means its waves have dissolved into About
+    const pin = hero.closest(".hero-pin");
     const secs = SECTIONS.map((id) => document.getElementById(id));
     let lastY = window.scrollY;
 
     const upd = () => {
       const y = window.scrollY;
-      const past = hero.getBoundingClientRect().bottom < innerHeight * 0.75;
+      const past = pin ? heroPinPhases(pin).fade > 0.5 : hero.getBoundingClientRect().bottom < innerHeight * 0.75;
       setSolid(past);
       // direction is measured against the last position that moved > 6px,
       // so the slow tail of a smooth scroll doesn't flip it back

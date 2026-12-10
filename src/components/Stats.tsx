@@ -19,7 +19,7 @@ function Cell({ n, unit, title, text, tint, warm }: { n: ReactNode; unit?: strin
 
 export default function Stats() {
   return (
-    <Stage h={1060} mh={1737} id="ecoStage" artClassName="stats-art">
+    <Stage h={1060} mh={1737} id="ecoStage" className="stack-next stack-card" artClassName="stats-art">
       <div className="eb2">What Leogix changes</div>
       <h2 className="mt-[22px] text-center text-[52px] leading-[1.08] font-medium tracking-[-0.03em] max-md:mt-[19.5px] max-md:text-[34px] max-md:leading-[37px]">
         One ecosystem,

@@ -78,6 +78,76 @@
     overflow: hidden;
   }
 
+  /* ---------- hero pin: About slides up over the pinned hero ---------- */
+  /* the hero scrolls until its bottom meets the screen's bottom, then holds still */
+  .hero-pin > .stage:first-child {
+    position: sticky;
+    top: min(0px, calc(100svh - var(--h) * var(--k, 1) * 1px));
+    z-index: 0;
+  }
+  /* About sits on the hero (pulled up by the hero's height), pinned mid-screen,
+     invisible until the waves dissolve (HeroPin drives opacity/blur/scale) */
+  .hero-pin > .stage + .stage {
+    position: sticky;
+    top: calc((100svh - var(--h) * var(--k, 1) * 1px) / 2);
+    margin-top: calc(-900px * var(--k, 1));
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity, transform, filter;
+  }
+  .hero-pin .about-art {
+    background: transparent;
+  }
+  .hero-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--bgT), #fff);
+  }
+  /* scroll lengths: the hero's extra height over About, then the three phases */
+  .pin-base {
+    height: calc((900px - 640px) * var(--k, 1));
+  }
+  [data-phase="rise"] {
+    height: 60svh;
+  }
+  [data-phase="fade"] {
+    height: 70svh;
+  }
+  [data-phase="read"] {
+    height: 80svh;
+  }
+  /* stack: one screen of scrolling in which the next section (pulled up by the
+     same amount) slides over the still-pinned About */
+  [data-phase="stack"] {
+    height: 100svh;
+  }
+  /* sticky stacking: a `.stack-next` block is pulled up one screen so it slides
+     over the pinned section before it (later blocks paint on top) */
+  .stack-next {
+    position: relative;
+    margin-top: -100svh;
+    z-index: 2;
+  }
+  /* the sliding section looks like a card laid on the stack */
+  .stack-card {
+    border-radius: calc(36px * var(--k, 1)) calc(36px * var(--k, 1)) 0 0;
+    box-shadow: 0 -18px 50px rgba(40, 20, 30, 0.08);
+  }
+  /* a `.stack-pin` section pins once its bottom meets the screen's bottom (Beliefs
+     sets its own top, see Beliefs.tsx); the spacer after it is the screen of
+     scrolling in which the next `.stack-next` section slides over it */
+  .stack-pin > .stage {
+    position: sticky;
+    top: min(0px, calc(100svh - var(--h) * var(--k, 1) * 1px));
+  }
+  .stack-pin > .pin-spacer {
+    height: 100svh;
+  }
+
   /* ---------- shared primitives ---------- */
   .eb {
     display: flex;
@@ -215,6 +285,12 @@
   }
 
   /* ---------- 01 hero ---------- */
+  /* the copy block is ~373 artboard px tall. Its top follows the screen's height,
+     so on short laptop screens the buttons still clear the dock (~130px from the
+     bottom); on tall screens it sits at 150 */
+  .hero-copy {
+    top: clamp(90px, calc((100svh - 130px) / var(--k, 1) - 373px), 150px);
+  }
   .hero-art {
     background: linear-gradient(180deg, var(--bgT) 0%, var(--bgM) 45%, var(--bgB) 100%);
   }
@@ -382,17 +458,144 @@
     opacity: 0;
     transform: translateY(10px);
   }
-  .more {
+  /* products hanging from the core's pipes */
+  .pend {
     position: absolute;
-    font-size: 30px;
+    width: 0;
+    height: 0;
+  }
+  /* the hook: a small ring where the pipe ends */
+  .pend::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--c);
+    z-index: 2;
+    transition: transform 0.4s var(--spring);
+  }
+  .pend.off::before {
+    transform: scale(0);
+  }
+  /* swings like a pendulum around the hook */
+  .pend-swing {
+    position: absolute;
+    left: -140px;
+    top: 0;
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: 50% 0;
+    animation: sway var(--sw, 6s) ease-in-out var(--dl, 0s) infinite alternate;
+  }
+  .pend-string {
+    width: 2px;
+    height: 46px;
+    background: linear-gradient(var(--c), color-mix(in srgb, var(--c) 55%, transparent));
+    transform-origin: 50% 0;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pend-card {
+    position: relative;
+    width: 280px;
+    margin-top: 34px;
+    padding: 46px 26px 26px;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(26, 29, 35, 0.06);
+    box-shadow:
+      0 34px 60px -30px color-mix(in srgb, var(--c) 55%, transparent),
+      0 2px 8px rgba(26, 29, 35, 0.04);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition:
+      opacity 0.5s 0.25s,
+      transform 1.1s 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  /* the logo node sits on the card's top edge, where the string ties on */
+  .pend-card .node {
+    position: absolute;
+    top: -34px;
+    left: 50%;
+    margin-left: -34px;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: #fff;
+    display: grid;
+    place-items: center;
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--c) 16%, transparent),
+      0 12px 26px -8px color-mix(in srgb, var(--c) 55%, transparent);
+    transition: transform 0.5s var(--spring);
+  }
+  .pend-card .node img {
+    width: 38px;
+  }
+  .pend-card a.node:hover {
+    transform: scale(1.08);
+  }
+  .pend-card a.node:focus-visible {
+    outline: 2px solid var(--c);
+    outline-offset: 4px;
+  }
+  .pend-eb {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--mute);
+  }
+  .pend-name {
+    margin-top: 4px;
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--ink);
+  }
+  .pend-card p {
+    margin-top: 14px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--grey);
+  }
+  .pend-card .tag {
+    margin-top: 14px;
+  }
+  /* hidden until its pipe arrives: the string drops, then the card falls in with a bounce */
+  .pend.off .pend-string {
+    transform: scaleY(0);
+  }
+  .pend.off .pend-card {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.94);
+    transition:
+      opacity 0.3s,
+      transform 0.3s;
+  }
+
+  /* the far-right card: no product yet, just a promise */
+  .pend-more .more {
+    margin-top: 6px;
+    font-size: 34px;
     font-weight: 300;
     font-style: italic;
-    color: var(--mute);
-    transform: translate(-50%, 0);
-    transition: opacity 0.6s;
+    line-height: 1.1;
+    color: var(--ink);
   }
-  .more.off {
-    opacity: 0;
+  .pend-more .node {
+    color: var(--c);
+  }
+  .pend-more .node svg {
+    width: 30px;
+    height: 30px;
   }
 
   /* ---------- 04 stats bento ---------- */
@@ -546,16 +749,6 @@
     -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 20%, transparent 100%);
     mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 20%, transparent 100%);
   }
-  .glowbar::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 46%;
-    height: 8%;
-    background: linear-gradient(90deg, transparent 30%, rgba(255, 255, 255, 0.35), transparent 70%);
-    animation: sheen 4s linear infinite;
-  }
   .brow {
     position: relative;
     display: grid;
@@ -684,25 +877,61 @@
     justify-content: center;
     text-align: center;
     color: #fff;
-    background: #3a2a63;
+    /* deep blues: the blue blob is darker than the page palette, and the card
+       itself is a deep navy that shows wherever the colours drift apart */
+    --g5: #1e3a8a;
+    background: #0f1440;
   }
+  /* five colour blobs that wander across the whole card on endless, never-repeating
+     paths (End.tsx moves them every frame), so they keep trading places */
   .cta .mesh {
     position: absolute;
-    inset: -20%;
-    background:
-      radial-gradient(40% 50% at 15% 30%, var(--g1), transparent 70%),
-      radial-gradient(45% 55% at 40% 80%, var(--g2), transparent 70%),
-      radial-gradient(40% 50% at 65% 25%, var(--g3), transparent 70%),
-      radial-gradient(45% 55% at 88% 70%, var(--g4), transparent 70%),
-      radial-gradient(35% 45% at 95% 15%, var(--g5), transparent 70%);
-    animation: drift 16s ease-in-out infinite alternate;
+    inset: 0;
+    z-index: 0; /* its own layer: the blobs' z-index stays inside it, under the veil and the copy */
+  }
+  .cta .mesh i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 110%;
+    height: 140%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--c), transparent 70%);
+    will-change: transform;
+  }
+  .cta .mesh i:nth-child(1) {
+    z-index: 5;
+    --c: var(--g1);
+  }
+  .cta .mesh i:nth-child(2) {
+    z-index: 4;
+    --c: var(--g2);
+  }
+  .cta .mesh i:nth-child(3) {
+    z-index: 3;
+    --c: var(--g3);
+  }
+  .cta .mesh i:nth-child(4) {
+    z-index: 2;
+    --c: var(--g4);
+  }
+  .cta .mesh i:nth-child(5) {
+    z-index: 1;
+    --c: var(--g5);
   }
   .cta .veil {
     position: absolute;
     inset: 0;
-    background: radial-gradient(70% 70% at 50% 50%, rgba(20, 17, 28, 0.05), rgba(20, 17, 28, 0.3));
+    background: radial-gradient(70% 70% at 50% 50%, rgba(20, 17, 28, 0.2), rgba(20, 17, 28, 0.48));
   }
-  .cta > *:not(.mesh):not(.veil) {
+  .cta .splash {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .cta > *:not(.mesh):not(.veil):not(.splash) {
     position: relative;
   }
   .cta .eb {
@@ -1010,29 +1239,16 @@
   }
 }
 
-@keyframes sheen {
-  0% {
-    transform: translateX(-40%);
+@keyframes sway {
+  from {
+    transform: rotate(-2.6deg);
   }
-  100% {
-    transform: translateX(40%);
-  }
-}
-@keyframes drift {
-  0% {
-    transform: translate(0, 0) rotate(0);
-  }
-  50% {
-    transform: translate(-4%, 3%) rotate(4deg);
-  }
-  100% {
-    transform: translate(3%, -2%) rotate(-3deg);
+  to {
+    transform: rotate(2.6deg);
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .glowbar::after,
-  .cta .mesh {
+  .pend-swing {
     animation: none;
   }
 }
@@ -1154,6 +1370,22 @@
       width: 390px;
       height: calc(var(--mh) * 1px);
       transform: scale(var(--km, 1));
+    }
+    .hero-pin > .stage:first-child {
+      top: min(0px, calc(100svh - var(--mh) * var(--km, 1) * 1px));
+    }
+    .hero-pin > .stage + .stage {
+      top: calc((100svh - var(--mh) * var(--km, 1) * 1px) / 2);
+      margin-top: calc(-780px * var(--km, 1));
+    }
+    .pin-base {
+      height: calc((780px - 598px) * var(--km, 1));
+    }
+    .stack-card {
+      border-radius: calc(24px * var(--km, 1)) calc(24px * var(--km, 1)) 0 0;
+    }
+    .stack-pin > .stage {
+      top: min(0px, calc(100svh - var(--mh) * var(--km, 1) * 1px));
     }
 
     .sub {

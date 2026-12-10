@@ -14,20 +14,19 @@ export default function Hero() {
     >
       <div className="hero-glow" />
       <HeroRibbon />
+      {/* light wash the waves dissolve into (opacity driven by HeroPin) */}
+      <div data-hero-veil className="hero-veil" />
 
       {/* top bar */}
-      <div className="absolute inset-x-0 top-0 z-[5] flex h-24 items-center justify-between px-16 max-md:h-20 max-md:px-[19px]">
+      <div data-hero-bar className="absolute inset-x-0 top-0 z-[5] flex h-24 items-center justify-between px-16 max-md:h-20 max-md:px-[19px]">
         <div className="flex items-center gap-2.5 text-[22px] font-bold max-md:gap-2 max-md:text-[20px]">
           <img src={LOGO.mark} alt="" className="w-[34px] max-md:w-8" />
           Leogix
         </div>
-        <a className="btn btn-dark max-md:h-10 max-md:px-4" href="#endStage">
-          Talk to us
-        </a>
       </div>
 
       {/* copy */}
-      <div className="absolute inset-x-0 top-[168px] z-[3] text-center max-md:top-[116px]">
+      <div data-hero-copy className="hero-copy absolute inset-x-0 z-[3] text-center will-change-[transform,opacity] max-md:top-[116px]">
         <div className="mb-[26px] inline-flex h-[34px] items-center gap-2 rounded-full border border-[rgba(26,29,35,.07)] bg-white/80 pr-3.5 pl-1.5 text-[13px] font-semibold text-grey max-md:mb-[21px] max-md:text-[12px]">
           <span className="flex">
             {[LOGO.sales, LOGO.ask, LOGO.support].map((src) => (
@@ -39,15 +38,15 @@ export default function Hero() {
               />
             ))}
           </span>
-          One family of AI products
+          One family of RI products
         </div>
         <h1 className="text-[76px] leading-[1.02] font-medium tracking-[-0.035em] max-md:text-[42px] max-md:leading-[44px]">
-          Real intelligence.
+          Real Intelligence.
           <br />
           <em className="font-light tracking-[-0.02em] italic">Not artificial.</em>
         </h1>
         <p className="sub max-md:mt-[19px] max-md:max-w-[345px]">
-          Leogix is an ecosystem of AI products that think, learn and work together, starting with Sales, Ask and
+          Leogix is an ecosystem of RI products that think, learn and work together, starting with Sales, Ask and
           Support.
         </p>
         <div className="mt-8 flex justify-center gap-1.5 max-md:mt-[20.5px] max-md:flex-col max-md:items-center max-md:gap-0.5">

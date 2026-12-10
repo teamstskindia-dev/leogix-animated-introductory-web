@@ -13,7 +13,7 @@ const urbanist = Urbanist({
 export const metadata: Metadata = {
   title: "Leogix · Real intelligence",
   description:
-    "Leogix is an ecosystem of AI products that think, learn and work together, starting with Sales, Ask and Support.",
+    "Leogix is an ecosystem of RI products that think, learn and work together, starting with Sales, Ask and Support.",
 };
 
 export const viewport: Viewport = {

@@ -23,6 +23,30 @@ export default function Beliefs() {
     const rows = Array.from(wrap.querySelectorAll<HTMLElement>(".brow"));
     const bar = wrap.querySelector<HTMLElement>(".glowbar")!;
     const N = rows.length;
+    const stage = wrap.closest<HTMLElement>(".stage")!;
+    // page.tsx pins this section (sticky inside `.stack-pin`) while Trust slides over it
+    const pinWrap = stage.parentElement?.classList.contains("stack-pin") ? stage.parentElement : null;
+
+    /** Row i's centre, measured from the stage's top (the same whether or not the stage is pinned). */
+    const rowCentre = (i: number) => {
+      const r = rows[i].getBoundingClientRect();
+      return r.top - stage.getBoundingClientRect().top + r.height / 2;
+    };
+    /** Where the stage's top would sit in the page if it never pinned. */
+    const stageTop = () =>
+      pinWrap
+        ? pinWrap.getBoundingClientRect().top + window.scrollY + parseFloat(getComputedStyle(stage).marginTop)
+        : stage.getBoundingClientRect().top + window.scrollY;
+
+    // Pin no earlier than the moment the last point comes to rest at ANCHOR, so every step lands before the
+    // pin and the step positions below stay true. Otherwise pin when the stage's bottom meets the screen's.
+    const pinTop = () => {
+      if (!pinWrap) return;
+      stage.style.top = `${Math.min(innerHeight - stage.offsetHeight, innerHeight * ANCHOR - rowCentre(N - 1))}px`;
+    };
+    pinTop();
+    addEventListener("resize", pinTop);
+    document.fonts?.ready.then(pinTop);
 
     // reveal points 0..active; the newest is lit by the glow bar, earlier ones dim
     const show = (active: number) => {
@@ -42,14 +66,11 @@ export default function Beliefs() {
     if (prefersReducedMotion()) {
       rows.forEach((row) => row.classList.remove("pre", "dim"));
       bar.classList.remove("off");
-      return;
+      return () => removeEventListener("resize", pinTop);
     }
 
-    /** Page scroll position that rests point i at ANCHOR of the screen. */
-    const pos = (i: number) => {
-      const r = rows[i].getBoundingClientRect();
-      return r.top + window.scrollY + r.height / 2 - innerHeight * ANCHOR;
-    };
+    /** Page scroll position that rests point i at ANCHOR of the screen (pinning starts only after the last). */
+    const pos = (i: number) => stageTop() + rowCentre(i) - innerHeight * ANCHOR;
     const target = () => getLenis()?.targetScroll ?? window.scrollY;
 
     let engaged = false; // scroll is locked to the steps
@@ -200,6 +221,7 @@ export default function Beliefs() {
       window.removeEventListener("keydown", onKey, { capture: true });
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
+      removeEventListener("resize", pinTop);
       off();
     };
   }, []);
