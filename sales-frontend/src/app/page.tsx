@@ -15,11 +15,17 @@ import Footer from "@/components/Footer";
 export default function SalesPage() {
   return (
     <>
-      <Hero />
-      <div style={{ height: 24, background: "var(--bg)" }} />
-      <How />
-      <Kinetic />
-      <WhatsApp />
+      {/* sticky stack: Hero pins inside this wrapper while How slides over it, then both scroll on */}
+      <div className="hero-stack">
+        <Hero />
+        <div style={{ height: 24 }} />
+        <How />
+      </div>
+      {/* sticky stack: Kinetic pins inside this wrapper while WhatsApp slides over it */}
+      <div className="kin-stack">
+        <Kinetic />
+        <WhatsApp />
+      </div>
       <Modes />
       <Features />
       <Talk />

@@ -2,8 +2,9 @@
 
 import { useEffect, type CSSProperties } from "react";
 import { asset } from "@/lib/site";
+import { pinToViewportBottom } from "@/lib/stickyPin";
 
-/** Kinetic statement: the pill rows slide in once. */
+/** Kinetic statement: the pill rows slide in once; the section then pins while WhatsApp slides over it. */
 export default function Kinetic() {
   useEffect(() => {
     const k = document.getElementById("kin")!;
@@ -17,7 +18,11 @@ export default function Kinetic() {
       { threshold: 0.35 },
     );
     io.observe(k);
-    return () => io.disconnect();
+    const unpin = pinToViewportBottom(k);
+    return () => {
+      io.disconnect();
+      unpin();
+    };
   }, []);
 
   return (
