@@ -1,0 +1,320 @@
+/*
+ * The floating Dock navbar, shared by the homepage and the Sales page. It is a CSS Module because the two pages
+ * have different global stylesheets ((site)/globals.css and sales.css) that both use names like .on, .ex and
+ * .talk: hashed class names keep the Dock looking the same on both. It also sets its own colours, box sizing and
+ * font so it does not depend on either page's reset.
+ *
+ * Which screen edge it floats on is set per page in lib/nav.ts (position, and phonePosition for phones); the
+ * distance from that edge is set below, in the "where it floats" block. Its size is the variables at the top of
+ * .dock; lib/nav.ts size: "small" swaps in the .small set. Everything else (the products menu
+ * opening away from the edge, hiding off that edge over the footer) follows the position by itself.
+ */
+.dock {
+  --ink: #1a1d23;
+  --grey: #5c6370;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --live-bg: #e7f6ee;
+  --live: #13814a;
+  --soon-bg: #fbf1da;
+  --soon: #94700f;
+
+  /* size */
+  --pad: 6px;
+  --lk-pad-y: 11px;
+  --lk-pad-x: 18px;
+  --lk-font: 15px;
+  --mk-w: 28px;
+  --talk-h: 42px;
+  --talk-pad: 18px;
+  --talk-font: 14.5px;
+
+  position: fixed;
+  left: 50%;
+  z-index: 60;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--pad);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 18px 40px -22px rgba(40, 20, 60, 0.5);
+  font-family: var(--font-urbanist), system-ui, sans-serif;
+  line-height: normal;
+  color: var(--ink);
+  transition:
+    transform 0.7s var(--ease-out),
+    background 0.4s,
+    top 0.5s,
+    bottom 0.5s;
+}
+.dock,
+.dock * {
+  box-sizing: border-box;
+}
+.dock.solid {
+  background: rgba(255, 255, 255, 0.86);
+}
+
+/*
+ * ---- where it floats ----
+ * Dock.tsx gives it a side class for wider screens (.top / .bottom, which can change at the hero: heroPosition) and
+ * one for phones (.phoneTop / .phoneBottom, in the phone @media at the end). A side class only sets these variables, which the Dock and its menu read:
+ *   --edge, --edge-solid        distance from the edge: over the hero / once scrolled past it
+ *   --at-top, --at-bottom       which of top / bottom holds that distance (the other is auto)
+ *   --gone-y                    over the footer (and when it moves edges) it slides off that edge
+ *   --menu-top, --menu-bottom,  the products menu opens away from that edge
+ *   --menu-y
+ */
+.dock {
+  --edge-now: var(--edge);
+  top: var(--at-top);
+  bottom: var(--at-bottom);
+}
+.dock.solid {
+  --edge-now: var(--edge-solid);
+}
+.dock.gone {
+  transform: translate(-50%, var(--gone-y));
+}
+/* moving between edges (heroPosition): the frame it jumps across, out of sight, must not animate */
+.dock.jump {
+  transition: none;
+}
+.top {
+  --edge: 20px;
+  --edge-solid: 14px;
+  --at-top: var(--edge-now);
+  --at-bottom: auto;
+  --gone-y: -180%;
+  --menu-top: calc(100% + 12px);
+  --menu-bottom: auto;
+  --menu-y: -10px;
+}
+.bottom {
+  --edge: 44px;
+  --edge-solid: 24px;
+  --at-top: auto;
+  --at-bottom: var(--edge-now);
+  --gone-y: 180%;
+  --menu-top: auto;
+  --menu-bottom: calc(100% + 12px);
+  --menu-y: 10px;
+}
+
+/* ---- size: a smaller Dock (lib/nav.ts size: "small"), 48px tall instead of 56px ---- */
+.dock.small {
+  --pad: 5px;
+  --lk-pad-y: 8px;
+  --lk-pad-x: 14px;
+  --lk-font: 14px;
+  --mk-w: 24px;
+  --talk-h: 36px;
+  --talk-pad: 15px;
+  --talk-font: 13.5px;
+}
+
+.dock .lk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 170px;
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 0;
+  padding: var(--lk-pad-y) var(--lk-pad-x);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  font-size: var(--lk-font);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    max-width 0.55s var(--ease-out),
+    padding 0.55s var(--ease-out),
+    opacity 0.35s,
+    background 0.3s,
+    box-shadow 0.3s;
+}
+.dock .lk:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+.dock .lk.on {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px -6px rgba(40, 20, 60, 0.35);
+}
+.dock .lk svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  transition: transform 0.3s;
+}
+.dock .lk[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.dock .ex {
+  display: inline-flex;
+  align-items: center;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 0.55s var(--ease-out),
+    opacity 0.35s;
+}
+.dock.solid .ex {
+  max-width: 200px;
+  opacity: 1;
+}
+.dock .mk {
+  padding: 0 8px 0 10px;
+  text-decoration: none;
+}
+.dock .mk img {
+  width: var(--mk-w);
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+.dock .talk {
+  height: var(--talk-h);
+  padding: 0 var(--talk-pad);
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  font-size: var(--talk-font);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.dock.compact .lk {
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+}
+.pmenu {
+  position: absolute;
+  left: 50%;
+  top: var(--menu-top);
+  bottom: var(--menu-bottom);
+  transform: translate(-50%, var(--menu-y));
+  width: 320px;
+  padding: 8px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid rgba(26, 29, 35, 0.06);
+  box-shadow: 0 24px 50px -24px rgba(40, 20, 60, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.pmenu.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+.pmenu a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pmenu a:hover {
+  background: #f7f5fb;
+}
+.pmenu img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.25);
+}
+.pmenu b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pmenu small {
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.pmenu i {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--live-bg);
+  color: var(--live);
+}
+.pmenu i.soon {
+  background: var(--soon-bg);
+  color: var(--soon);
+}
+
+/* phones: keep in step with PHONE_QUERY in lib/nav.ts */
+@media (max-width: 767px) {
+  .dock {
+    --lk-pad-y: 10px;
+    --lk-pad-x: 14px;
+    --lk-font: 14px;
+  }
+  .dock.small {
+    --lk-pad-y: 8px;
+    --lk-pad-x: 11px;
+    --lk-font: 13.5px;
+  }
+  .dock .lk.hideSm {
+    display: none;
+  }
+  .phoneTop {
+    --edge: 14px;
+    --edge-solid: 10px;
+    --at-top: var(--edge-now);
+    --at-bottom: auto;
+    --gone-y: -180%;
+    --menu-top: calc(100% + 12px);
+    --menu-bottom: auto;
+    --menu-y: -10px;
+  }
+  .phoneBottom {
+    --edge: 24px;
+    --edge-solid: 16px;
+    --at-top: auto;
+    --at-bottom: var(--edge-now);
+    --gone-y: 180%;
+    --menu-top: auto;
+    --menu-bottom: calc(100% + 12px);
+    --menu-y: 10px;
+  }
+  /* homepage only: on phones the Dock sits right under the hero's 390px artboard (scaled by --km) */
+  .home.phoneBottom {
+    --edge: max(24px, calc(100svh - 764px * var(--km, 1)));
+  }
+}
+@media (max-width: 374px) {
+  .dock {
+    --lk-pad-x: 10px;
+  }
+  .dock.small {
+    --lk-pad-x: 8px;
+  }
+}

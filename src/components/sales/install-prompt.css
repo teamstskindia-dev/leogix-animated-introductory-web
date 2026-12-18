@@ -1,0 +1,39 @@
+/* "Install Our Sales App" popup (InstallPrompt.tsx). Uses the page's colours from sales.css; non-blocking:
+   a floating card bottom-right on desktop, a bottom sheet on phones. */
+.pwa-pop{position:fixed;right:24px;bottom:24px;z-index:1000;width:min(380px,calc(100vw - 32px));padding:20px;border-radius:24px;
+  background:rgba(255,255,255,.96);border:1px solid rgba(26,29,35,.07);color:var(--ink);
+  box-shadow:0 30px 60px -28px rgba(120,40,10,.45),0 8px 24px -16px rgba(26,29,35,.25);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);isolation:isolate;animation:pwa-in .45s cubic-bezier(.2,.8,.2,1) both}
+.pwa-pop:before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;z-index:-1;pointer-events:none;
+  background:linear-gradient(120deg,rgba(255,181,71,.7),rgba(247,88,49,.45) 40%,rgba(232,64,108,0) 75%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+@keyframes pwa-in{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+
+.pwa-x{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--grey);transition:background .2s,color .2s}
+.pwa-x:hover{background:#F6F2EF;color:var(--ink)}
+
+.pwa-head{display:flex;align-items:center;gap:14px;padding-right:28px}
+.pwa-head img{flex:none;width:52px;height:52px;border-radius:14px;box-shadow:0 6px 16px -8px rgba(247,88,49,.55),0 0 0 1px rgba(26,29,35,.05)}
+.pwa-head strong{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.pwa-head p{margin-top:4px;font-size:14px;line-height:1.45;color:var(--grey)}
+
+.pwa-go{margin-top:18px;width:100%;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;height:50px;padding:0 8px 0 22px;border-radius:999px;
+  background:var(--ink);color:#fff;font-size:15.5px;font-weight:600;box-shadow:0 14px 30px -14px rgba(26,29,35,.7);transition:transform .2s}
+.pwa-go:hover{transform:translateY(-1px)}
+.pwa-go i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--orange));display:grid;place-items:center}
+.pwa-ok{justify-content:center;padding:0 22px}
+
+.pwa-steps{margin:16px 0 0;padding:14px 16px 14px 34px;border-radius:16px;background:#FFF6F0;font-size:14.5px;line-height:1.5;color:var(--ink);display:flex;flex-direction:column;gap:8px}
+.pwa-steps li::marker{color:var(--orange);font-weight:700}
+.pwa-steps svg{display:inline-block;vertical-align:-3px;margin:0 4px;color:#0A84FF}
+
+@media (max-width:640px){
+  .pwa-pop{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;padding:18px}
+}
+/* when the Dock navbar floats at the bottom (lib/nav.ts), sit above it: 44px from the edge + 56px tall + 12px */
+html[data-dock="bottom"] .pwa-pop{bottom:calc(112px + env(safe-area-inset-bottom))}
+
+@media (prefers-reduced-motion:reduce){
+  .pwa-pop{animation:none}
+  .pwa-go{transition:none}
+}

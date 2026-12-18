@@ -8,12 +8,32 @@ The API lives in the companion repo **leogix-animated-introductory-web-only-back
 ```bash
 npm install
 cp .env.example .env.local   # set NEXT_PUBLIC_API_URL to the backend, e.g. http://localhost:4221/api
-npm run dev                  # http://localhost:4220
+npm run dev                  # http://localhost:4220, and the Sales page at http://localhost:4220/products/sales
 ```
 
 Production: `npm run build && npm start`.
 
 ## Structure
+
+One Next.js app with two pages, each under its own root layout (route groups):
+
+| URL | Folder | Stylesheet |
+|---|---|---|
+| `/` | `src/app/(site)/` | `globals.css` (Tailwind) |
+| `/products/sales` | `src/app/(sales)/products/sales/` | `sales.css` (the original Sales page stylesheet) |
+
+The two stylesheets share class names (`.stage`, `.cta`, `.talk`...) and style `h1`/`a`/`body` differently, so they
+must never load on the same page. Moving between two root layouts is a full page load, which keeps them apart: add
+Sales sub-pages inside `(sales)/products/sales/`, not next to the homepage. The Sales sections are in
+`src/components/sales/` and their data in `src/lib/sales/`; its images, PWA icons and service worker are in
+`public/products/sales/`, and its PWA manifest is the Route Handler `manifest.webmanifest/route.ts`.
+
+Both pages use the same floating navbar, `src/components/Dock.tsx` (styles in `Dock.module.css`, a CSS Module so it
+works under either stylesheet). Each page passes its variant; its links, the screen edge it floats on (`position`, plus
+`heroPosition` over the hero and `phonePosition` on phones: Sales floats at the top over the hero on wider screens
+and at the bottom everywhere else) and its size (`size: "small"` on Sales) are set per page in `src/lib/nav.ts`, and its distance from that edge is `--edge` / `--edge-solid` in `Dock.module.css`.
+
+### Homepage sections
 
 Every section is laid out on a **1440px artboard** and scaled to the viewport width (`--k`, set on `<html>` by an
 inline script before first paint), so positions match the design at any width.
@@ -27,9 +47,9 @@ inline script before first paint), so positions match the design at any width.
 | Beliefs | `src/components/Beliefs.tsx` | glow bar steps row to row with scroll |
 | Trust | `src/components/Trust.tsx` | tiles stagger in |
 | CTA + footer | `src/components/End.tsx` | drifting gradient mesh, giant wordmark rises |
-| Floating nav | `src/components/Dock.tsx` | glass → solid → compact → hidden, products menu |
+| Floating nav | `src/components/Dock.tsx` | glass → solid → compact → hidden, products menu (shared with Sales) |
 | Smooth scroll | `src/components/SmoothScroll.tsx` | Lenis + smooth `#anchor` links |
 | Talk to us | `src/components/ContactModal.tsx` | dialog posting to `POST /api/contact` |
 
 Design tokens (Urbanist, Aurora gradient `#FFB547 → #FF6A5B → #E9408F → #8B5CF6 → #3B82F6`) are in
-`src/app/globals.css`; all copy and links are in `src/lib/content.ts`.
+`src/app/(site)/globals.css`; all copy and links are in `src/lib/content.ts`.
