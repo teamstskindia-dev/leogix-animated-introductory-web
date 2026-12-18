@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LOGO } from "@/lib/content";
 import { asset, LEOGIX_HOME } from "@/lib/sales/site";
-import { playLeoDemo, prefersReducedMotion } from "@/lib/sales/leoDemo";
+import { prefersReducedMotion } from "@/lib/sales/leoDemo";
 import { pinToViewportBottom } from "@/lib/sales/stickyPin";
+
+/** Leo's intro, played by the "Hear the Leo" button (public/voicesamples/leo-intro.mp3). */
+const LEO_INTRO = "/voicesamples/leo-intro.mp3";
 
 /** Waveform bars of the call player in phone-call.jpg, measured from the image: [left %, width %, height %] of the wave box. */
 const WAVE: [number, number, number][] = [
@@ -38,6 +41,16 @@ const BARS = WAVE.map(([l, w, h], i) => (
 
 /** Hero: headline, the phone with the live call and the floating cards (entrance, float, parallax). */
 export default function Hero() {
+  // "Hear the Leo": the button plays and pauses Leo's intro
+  const introRef = useRef<HTMLAudioElement>(null);
+  const [hearing, setHearing] = useState(false);
+  const toggleHear = () => {
+    const a = introRef.current;
+    if (!a) return;
+    if (a.paused) a.play().catch(() => setHearing(false));
+    else a.pause();
+  };
+
   useEffect(() => {
     const reduce = prefersReducedMotion();
     // entrance: everything marked .rise slides in once the page has painted
@@ -137,16 +150,6 @@ export default function Hero() {
     };
     if (parallax) window.addEventListener("mousemove", onMove);
 
-    // hear Leo: jump to the Talk to Leo section and play the first sample call
-    const hear = document.getElementById("hear")!;
-    let hearTimer = 0;
-    const onHear = () => {
-      document.getElementById("talk")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      window.clearTimeout(hearTimer);
-      hearTimer = window.setTimeout(() => playLeoDemo(0), 700);
-    };
-    hear.addEventListener("click", onHear);
-
     return () => {
       cancelAnimationFrame(raf1);
       cancelAnimationFrame(raf2);
@@ -154,9 +157,7 @@ export default function Hero() {
       io.disconnect();
       stopCall();
       window.clearInterval(tick);
-      window.clearTimeout(hearTimer);
       if (parallax) window.removeEventListener("mousemove", onMove);
-      hear.removeEventListener("click", onHear);
       unpin();
       document.removeEventListener("click", onTopLink);
     };
@@ -172,7 +173,16 @@ export default function Hero() {
         <p className="sub rise" style={{ transitionDelay: ".2s" }}>Leo manages every lead, call, WhatsApp chat, follow-up and meeting, for any industry. Run it in RI&nbsp;Mode, or switch to Manual and stay in control.</p>
         <div className="acts rise" style={{ transitionDelay: ".28s" }}>
           <a className="go" href="#demo">Get started <i><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" /></svg></i></a>
-          <button className="hear" id="hear" type="button" aria-pressed="false"><span className="pl"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg></span><span id="hearTxt">Hear Leo on a call</span><span className="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+          <button className={`hear${hearing ? " live" : ""}`} id="hear" type="button" aria-pressed={hearing} onClick={toggleHear}>
+            <span className="pl">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+                {hearing ? <path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z" /> : <path d="M4 2.5v9l7-4.5z" />}
+              </svg>
+            </span>
+            <span>Hear the Leo</span>
+            <span className="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+          <audio ref={introRef} src={LEO_INTRO} preload="none" onPlay={() => setHearing(true)} onPause={() => setHearing(false)} onEnded={() => setHearing(false)} />
         </div>
       </div>
 
