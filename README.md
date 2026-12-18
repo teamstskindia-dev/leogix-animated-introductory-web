@@ -13,6 +13,10 @@ npm run dev                  # http://localhost:4220, and the Sales page at http
 
 Production: `npm run build && npm start`.
 
+The Sales page's **Talk to Leo** live call needs `NEXT_PUBLIC_VOICE_API_URL` (the TSK voice backend) and the server-only
+`VISITOR_SAMPLE_SECRET` (from the TSK super-admin page *Visitor Voice Sample*) in `.env.local`; see `.env.example` and
+`src/lib/sales/liveCall.ts`. Without them the sample calls still work.
+
 ## Structure
 
 One Next.js app with two pages, each under its own root layout (route groups):
