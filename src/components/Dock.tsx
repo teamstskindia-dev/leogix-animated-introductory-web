@@ -1,38 +1,127 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Chevron } from "./icons";
 import { LOGO, PRODUCTS } from "@/lib/content";
-import { ARTBOARD, cn, onScrollResize } from "@/lib/utils";
+import { DOCK, PHONE_QUERY, type DockPosition, type DockVariant } from "@/lib/nav";
+import { ARTBOARD, cn, onScrollResize, prefersReducedMotion } from "@/lib/utils";
 import { heroPinPhases } from "@/lib/heroPin";
+import s from "./Dock.module.css";
 
-const SECTIONS = ["home", "flowStage", "ecoStage", "beliefStage", "trustStage"] as const;
+/** Where each page's hero ends and where its closing CTA card is: the Dock turns solid past the one, hides at the other. */
+function pageMarks(variant: DockVariant) {
+  if (variant === "home") {
+    const hero = document.getElementById("home");
+    const end = document.getElementById("endStage");
+    if (!hero || !end) return null;
+    // the hero is pinned, so "past the hero" means its waves have dissolved into About
+    const pin = hero.closest(".hero-pin");
+    return {
+      pastHero: () => (pin ? heroPinPhases(pin).fade > 0.5 : hero.getBoundingClientRect().bottom < innerHeight * 0.75),
+      // once the CTA card has fully scrolled into view (desktop and phone layouts)
+      atEnd: () => {
+        const cta = end.querySelector<HTMLElement>(".cta");
+        return !!cta && cta.getBoundingClientRect().bottom + 20 * (end.clientWidth / ARTBOARD) < innerHeight;
+      },
+    };
+  }
+  const how = document.getElementById("how");
+  const cta = document.getElementById("demo");
+  if (!how || !cta) return null;
+  return {
+    // the hero is pinned while How slides over it: past it once How covers the bottom quarter of the screen
+    pastHero: () => how.getBoundingClientRect().top < innerHeight * 0.75,
+    atEnd: () => cta.getBoundingClientRect().bottom + 20 < innerHeight,
+  };
+}
+
+/** How long the Dock takes to slide off one edge before it comes back in at the other (heroPosition). */
+const SWAP_OUT_MS = 320;
 
 /**
- * Floating pill nav: glass over the hero, solid once you scroll past it,
- * collapses to compact while scrolling down, hides over the footer.
+ * Floating pill nav, the same on every page (links and top/bottom position, also for phones, per page in
+ * lib/nav.ts): glass over the hero, solid once you scroll past it, collapses to compact while scrolling down,
+ * hides over the footer. With a heroPosition it floats on another edge over the hero and moves edges on the way.
  */
-export default function Dock() {
+export default function Dock({ variant }: { variant: DockVariant }) {
+  const nav = DOCK[variant];
+  const phonePosition = nav.phonePosition ?? nav.position;
   const ref = useRef<HTMLElement>(null);
   const hover = useRef(false);
   const [solid, setSolid] = useState(false);
   const [compact, setCompact] = useState(false);
   const [gone, setGone] = useState(false);
-  const [active, setActive] = useState<string>("home");
+  const [active, setActive] = useState<string | undefined>(nav.home.section);
   const [open, setOpen] = useState(false);
 
+  // the edge on wider screens: heroPosition over the hero, position past it
+  const wantSide: DockPosition = nav.heroPosition && !solid ? nav.heroPosition : nav.position;
+  const [side, setSide] = useState<DockPosition>(nav.heroPosition ?? nav.position);
+  const [swapping, setSwapping] = useState(false); // slid off its edge, on the way to the other one
+  const [jump, setJump] = useState(false); // the one frame it jumps between edges, out of sight, without transitions
+  const settled = useRef(false); // a page loaded below the hero takes its edge without the slide
+
   useEffect(() => {
-    const hero = document.getElementById("home");
-    const end = document.getElementById("endStage");
-    if (!hero || !end) return;
-    // the hero is pinned, so "past the hero" means its waves have dissolved into About
-    const pin = hero.closest(".hero-pin");
-    const secs = SECTIONS.map((id) => document.getElementById(id));
+    const raf = requestAnimationFrame(() => (settled.current = true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // moving edges: slide off the current one, jump to the other while out of sight, slide in from there
+  useEffect(() => {
+    if (wantSide === side) {
+      setSwapping(false); // scrolled back before it had left: it comes back in where it was
+      return;
+    }
+    // phones keep phonePosition, so there is nothing to see: just switch
+    if (!settled.current || prefersReducedMotion() || window.matchMedia(PHONE_QUERY).matches) {
+      setSide(wantSide);
+      return;
+    }
+    setOpen(false);
+    setSwapping(true);
+    const t = window.setTimeout(() => {
+      setJump(true);
+      setSide(wantSide);
+    }, SWAP_OUT_MS);
+    return () => window.clearTimeout(t);
+  }, [wantSide, side]);
+
+  // the jump has been laid out off screen at the new edge (no transitions): now let it slide in
+  useLayoutEffect(() => {
+    if (!jump) return;
+    ref.current?.getBoundingClientRect(); // flush the off-screen position so the slide starts from there
+    setJump(false);
+    setSwapping(false);
+  }, [jump]);
+
+  // tell the page which edge the Dock rests on past the hero at this screen size, so things fixed to that edge
+  // can make room and #links stop clear of it (<html data-dock="bottom">)
+  useEffect(() => {
+    const root = document.documentElement;
+    const phone = window.matchMedia(PHONE_QUERY);
+    const mark = () => {
+      root.dataset.dock = phone.matches ? phonePosition : nav.position;
+    };
+    mark();
+    phone.addEventListener("change", mark);
+    return () => {
+      phone.removeEventListener("change", mark);
+      delete root.dataset.dock;
+    };
+  }, [nav.position, phonePosition]);
+
+  useEffect(() => {
+    const marks = pageMarks(variant);
+    if (!marks) return;
+    const { home, productsSection, links } = DOCK[variant];
+    const secs = [home.section, productsSection, ...links.map((l) => l.section)]
+      .filter((id): id is string => !!id)
+      .map((id) => document.getElementById(id));
     let lastY = window.scrollY;
 
     const upd = () => {
       const y = window.scrollY;
-      const past = pin ? heroPinPhases(pin).fade > 0.5 : hero.getBoundingClientRect().bottom < innerHeight * 0.75;
+      const past = marks.pastHero();
       setSolid(past);
       // direction is measured against the last position that moved > 6px,
       // so the slow tail of a smooth scroll doesn't flip it back
@@ -47,12 +136,10 @@ export default function Dock() {
         setCompact(false);
         lastY = y;
       }
-      // hide over the footer: once the CTA card has fully scrolled into view (desktop and phone layouts)
-      const cta = end.querySelector<HTMLElement>(".cta");
-      setGone(!!cta && cta.getBoundingClientRect().bottom + 20 * (end.clientWidth / ARTBOARD) < innerHeight);
-      let cur = "home";
-      secs.forEach((s) => {
-        if (s && s.getBoundingClientRect().top < innerHeight * 0.45) cur = s.id;
+      setGone(marks.atEnd());
+      let cur = home.section;
+      secs.forEach((sec) => {
+        if (sec && sec.getBoundingClientRect().top < innerHeight * 0.45) cur = sec.id;
       });
       setActive(cur);
     };
@@ -69,32 +156,42 @@ export default function Dock() {
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [variant]);
 
-  const lk = (sec: string, extra?: string) => cn("lk", extra, active === sec && "on");
+  const lk = (sec?: string, extra?: string | false) => cn(s.lk, extra, !!sec && active === sec && s.on);
 
   return (
     <nav
       ref={ref}
       aria-label="Main"
-      className={cn("dock", solid && "solid", compact && "compact", gone && "gone")}
+      className={cn(
+        s.dock,
+        side === "top" ? s.top : s.bottom,
+        phonePosition === "top" ? s.phoneTop : s.phoneBottom,
+        nav.size === "small" && s.small,
+        variant === "home" && s.home,
+        solid && s.solid,
+        compact && s.compact,
+        (gone || swapping) && s.gone,
+        jump && s.jump,
+      )}
       onMouseEnter={() => {
         hover.current = true;
         setCompact(false);
       }}
       onMouseLeave={() => (hover.current = false)}
     >
-      <span className="ex">
-        <a className="mk" href="#home" aria-label="Leogix home">
+      <span className={s.ex}>
+        <a className={s.mk} href={nav.home.href} aria-label="Leogix home">
           <img src={LOGO.mark} alt="" />
         </a>
       </span>
-      <a className={lk("home")} href="#home">
-        Home
+      <a className={lk(nav.home.section)} href={nav.home.href}>
+        {nav.home.label}
       </a>
       <button
         type="button"
-        className={lk("flowStage")}
+        className={lk(nav.productsSection)}
         aria-expanded={open}
         aria-controls="pmenu"
         onClick={(e) => {
@@ -104,30 +201,31 @@ export default function Dock() {
       >
         Products <Chevron />
       </button>
-      <a className={lk("ecoStage", "hide-sm")} href="#ecoStage">
-        How it works
-      </a>
-      <a className={lk("beliefStage", "hide-sm")} href="#beliefStage">
-        Company
-      </a>
-      <a className={lk("trustStage")} href="#trustStage">
-        Trust
-      </a>
-      <span className="ex">
-        <a className="talk" href="#endStage">
-          Talk to us
+      {nav.links.map((l) => (
+        <a key={l.href} className={lk(l.section, l.hideSm && s.hideSm)} href={l.href}>
+          {l.label}
+        </a>
+      ))}
+      <span className={s.ex}>
+        <a className={s.talk} href={nav.cta.href}>
+          {nav.cta.label}
         </a>
       </span>
 
-      <div id="pmenu" role="menu" className={cn("pmenu", open && "open")}>
+      <div id="pmenu" role="menu" className={cn(s.pmenu, open && s.open)}>
         {PRODUCTS.map((p) => (
-          <a key={p.slug} href="#flowStage" role="menuitem" onClick={() => setOpen(false)}>
+          <a
+            key={p.slug}
+            href={p.slug === nav.current ? "#top" : (p.href ?? nav.soonHref)}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+          >
             <img src={p.logo} alt="" />
             <span>
               <b>{p.name}</b>
               <small>{p.short}</small>
             </span>
-            <i className={p.status === "soon" ? "s" : undefined}>{p.status === "live" ? "Live" : "Soon"}</i>
+            <i className={p.status === "soon" ? s.soon : undefined}>{p.status === "live" ? "Live" : "Soon"}</i>
           </a>
         ))}
       </div>
