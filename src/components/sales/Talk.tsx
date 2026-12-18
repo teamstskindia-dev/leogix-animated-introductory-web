@@ -2,9 +2,20 @@
 
 import { useEffect } from "react";
 import { SAMPLE_CALLS } from "@/lib/sales/content";
-import { onLeoDemo } from "@/lib/sales/leoDemo";
+import { onLeoDemo, prefersReducedMotion } from "@/lib/sales/leoDemo";
+import { startLiveCall, type LiveCall } from "@/lib/sales/liveCall";
 
-/** Talk to Leo: sample calls read aloud by the browser's voice (a stand-in until real recordings are added). */
+/** 245 → "4:05". */
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** A live transcript line can run long: show only its last ~160 characters, from a word start. */
+const tail = (text: string, max = 160) =>
+  text.length <= max ? text : `…${text.slice(-max).replace(/^\S*\s+/, "")}`;
+
+/**
+ * Talk to Leo: sample calls read aloud by the browser's voice (a stand-in until real recordings are added), and a
+ * live call with Leo himself through the voice backend's public demo (src/lib/sales/liveCall.ts).
+ */
 export default function Talk() {
   useEffect(() => {
     const $ = (id: string) => document.getElementById(id)!;
@@ -57,6 +68,7 @@ export default function Talk() {
       cur = -1;
     };
     const play = (i: number) => {
+      endLive(true);
       stop();
       cur = i;
       const my = tok;
@@ -120,18 +132,111 @@ export default function Talk() {
       b.addEventListener("click", h);
       return h;
     });
-    const live = $("tLive");
+    // ── Live call ──────────────────────────────────────────────────────────────
+    const live = $("tLive") as HTMLButtonElement;
+    const liveTx = $("tLiveTx");
+    const tip = $("tTip");
+    const still = prefersReducedMotion();
+    /** Live-call look (smaller transcript) and the headphones tip, on or off. */
+    const liveLook = (on: boolean) => {
+      sec.classList.toggle("oncall", on);
+      tip.hidden = !on;
+    };
+    /** The call in progress. `quiet`: it was ended for a sample call, so its end doesn't touch the stage. */
+    let call: { handle: LiveCall; quiet: boolean } | null = null;
+
+    const setButton = (state: "idle" | "busy" | "on", label?: string) => {
+      live.disabled = state === "busy";
+      live.classList.toggle("on", state === "on");
+      liveTx.textContent = label ?? (state === "on" ? "End call" : "Talk to Leo");
+    };
+    function endLive(quiet: boolean) {
+      if (!call) return;
+      call.quiet = quiet;
+      call.handle.end();
+    }
+
     const onLive = () => {
+      if (call) {
+        endLive(false);
+        return;
+      }
       stop();
-      who.textContent = "Leo · Real Intelligence";
-      say("Live conversation goes here.");
-      note.textContent = "Live calling connects to Leo’s voice agent at launch. Try a sample call for now.";
+      let name = "Leo";
+      const me: { handle: LiveCall; quiet: boolean } = { handle: null as unknown as LiveCall, quiet: false };
+      const mine = () => call === me && !me.quiet;
+      call = me;
+      liveLook(true);
+      who.textContent = "Leo · Live";
+      note.textContent = "";
+      me.handle = startLiveCall({
+        onPhase: (phase) => {
+          if (!mine()) return;
+          if (phase === "mic") {
+            setButton("busy", "Connecting…");
+            say("Allow the microphone to talk to Leo.");
+          } else if (phase === "connecting") {
+            setButton("busy", "Connecting…");
+            say("Connecting you to Leo…");
+          } else if (phase === "live") setButton("on");
+          else setButton("busy", "Ending…");
+        },
+        onReady: (info) => {
+          if (!mine()) return;
+          name = info.agentName;
+          who.textContent = `${name} · Live`;
+          say(info.returning ? `Welcome back. ${name} remembers your last chat.` : `Connected. ${name} will greet you — just talk.`);
+        },
+        onAgentText: (text) => {
+          if (!mine()) return;
+          who.textContent = name;
+          line.textContent = tail(text);
+          sec.classList.remove("them");
+        },
+        onUserText: (text) => {
+          if (!mine()) return;
+          who.textContent = "You";
+          line.textContent = tail(text);
+          sec.classList.add("them");
+        },
+        onAgentSpeaking: (speaking) => {
+          if (!mine()) return;
+          sec.classList.toggle("speaking", speaking);
+          if (speaking) sec.classList.remove("them");
+        },
+        onLevel: (level) => {
+          if (!mine() || still) return;
+          orb.style.setProperty("--s", (1 + Math.min(0.1, level * 0.5)).toFixed(3));
+        },
+        onTimeLeft: (seconds) => {
+          if (!mine()) return;
+          note.textContent = seconds <= 30 ? `Only ${seconds} seconds left` : `${clock(seconds)} left`;
+        },
+        onEnd: (end) => {
+          if (call === me) call = null;
+          setButton("idle");
+          liveLook(false);
+          if (me.quiet) return;
+          sec.classList.remove("speaking", "them");
+          orb.style.setProperty("--s", "1");
+          who.textContent = "Leo · Real Intelligence";
+          if (end.message) {
+            say(end.message);
+            note.textContent = "";
+            return;
+          }
+          say(end.reason === "hangup" ? `${name} ended the call. Tap Talk to Leo to carry on.` : "Call ended. Tap Talk to Leo to carry on.");
+          note.textContent =
+            end.remainingSeconds && end.remainingSeconds > 0 ? `You have ${clock(end.remainingSeconds)} of your free demo left.` : "";
+        },
+      });
     };
     live.addEventListener("click", onLive);
     if (synth) synth.onvoiceschanged = () => {}; // asks the browser to load its voice list
     const offDemo = onLeoDemo(play);
 
     return () => {
+      endLive(true);
       stop();
       timers.forEach((id) => window.clearTimeout(id));
       btns.forEach((b, i) => b.removeEventListener("click", onClicks[i]));
@@ -148,8 +253,9 @@ export default function Talk() {
           <div className="orbw" aria-hidden="true"><span className="rg"></span><span className="rg r2"></span><div className="orb" id="orb"></div></div>
           <div className="who2" id="tWho">Leo · Real Intelligence</div>
           <p className="line" id="tLine" aria-live="polite"><em>Pick a sample call, or tap Talk to Leo.</em></p>
-          <div className="tbtns"><button type="button" className="tb1" id="tLive"><span className="dot"></span>Talk to Leo</button></div>
+          <div className="tbtns"><button type="button" className="tb1" id="tLive"><span className="dot"></span><span id="tLiveTx">Talk to Leo</span></button></div>
           <p className="tnote" id="tNote"></p>
+          <p className="ttip" id="tTip" hidden>For the clearest call, use headphones, or speak a little louder.</p>
         </div>
         <div className="demos" role="group" aria-label="Sample calls"><button type="button" className="dm" data-i="0" aria-pressed="false"><span className="pb"><svg className="pl2" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg><svg className="ps" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg></span><span><b>Follow-up call</b><small>Sample call · 0:24</small></span><span className="tg2">Real estate</span><span className="pr"></span></button><button type="button" className="dm" data-i="1" aria-pressed="false"><span className="pb"><svg className="pl2" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg><svg className="ps" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg></span><span><b>Admission enquiry</b><small>Sample call · 0:20</small></span><span className="tg2">Education</span><span className="pr"></span></button><button type="button" className="dm" data-i="2" aria-pressed="false"><span className="pb"><svg className="pl2" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg><svg className="ps" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg></span><span><b>Renewal call</b><small>Sample call · 0:22</small></span><span className="tg2">Insurance</span><span className="pr"></span></button><button type="button" className="dm" data-i="3" aria-pressed="false"><span className="pb"><svg className="pl2" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg><svg className="ps" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg></span><span><b>Test drive booking</b><small>Sample call · 0:18</small></span><span className="tg2">Automotive</span><span className="pr"></span></button><button type="button" className="dm" data-i="4" aria-pressed="false"><span className="pb"><svg className="pl2" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg><svg className="ps" width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg></span><span><b>Appointment booking</b><small>Sample call · 0:17</small></span><span className="tg2">Healthcare</span><span className="pr"></span></button></div>
       </div>

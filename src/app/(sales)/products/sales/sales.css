@@ -1,5 +1,6 @@
 /* Leogix Sales: the stylesheet of the original page (leogix-sigma.vercel.app/sales), kept as-is.
-   Only change: the font family points at the self-hosted Urbanist from next/font. */
+   Changes: the font family points at the self-hosted Urbanist from next/font; for Talk to Leo's live call, the
+   button's states (.tb1.on, .tb1:disabled), a smaller transcript (.talk.oncall .line) and the tip (.ttip). */
 :root{--ink:#1A1D23;--grey:#5C6370;--mute:#9AA0AA;--amber:#FFB547;--orange:#F75831;--coral:#FF6A5B;--rose:#E8406C;--bg:#FFFBF8}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -543,8 +544,12 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .tbtns{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;position:relative}
 .tb1{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 24px;border-radius:99px;border:0;cursor:pointer;font:inherit;font-size:16px;font-weight:700;color:#fff;background:var(--ink);box-shadow:0 18px 40px -18px rgba(26,29,35,.7)}
 .tb1 .dot{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
+.tb1.on .dot{background:#EF4444;box-shadow:0 0 0 4px rgba(239,68,68,.22)}
+.tb1:disabled{opacity:.65;cursor:default}
 .tb1:focus-visible,.dm:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
 .tnote{margin-top:12px;font-size:12.5px;color:var(--mute);text-align:center;min-height:16px}
+.talk.oncall .line{font-size:17px;line-height:1.45}
+.ttip{margin-top:6px;font-size:12px;color:var(--mute);text-align:center;max-width:420px}
 .demos{display:flex;flex-direction:column;gap:10px}
 .dm{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:22px;background:#fff;border:1px solid rgba(26,29,35,.06);cursor:pointer;text-align:left;font:inherit;color:var(--ink);overflow:hidden;transition:box-shadow .3s,border-color .3s}
 .dm:hover{box-shadow:0 20px 40px -30px rgba(120,40,10,.5)}
@@ -556,7 +561,7 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .dm .tg2{margin-left:auto;font-size:12px;font-weight:700;color:var(--grey);background:#F6F2EF;padding:5px 10px;border-radius:99px;white-space:nowrap}
 .dm .pr{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,var(--amber),var(--orange));transition:width .3s linear}
 @media (max-width:980px){.tw{grid-template-columns:1fr}}
-@media (max-width:760px){.talk{padding:50px 12px 100px}.talk h2{font-size:34px}.talk .tp{font-size:16px}.tw{margin-top:36px}.stagec{min-height:460px;padding:30px 18px 22px;border-radius:26px}.orbw{width:190px;height:190px}.orb{width:160px;height:160px}.line{font-size:18px;min-height:100px}.dm{padding:13px 14px;gap:12px}.dm .pb{width:40px;height:40px}.dm b{font-size:15px}}
+@media (max-width:760px){.talk{padding:50px 12px 100px}.talk h2{font-size:34px}.talk .tp{font-size:16px}.tw{margin-top:36px}.stagec{min-height:460px;padding:30px 18px 22px;border-radius:26px}.orbw{width:190px;height:190px}.orb{width:160px;height:160px}.line{font-size:18px;min-height:100px}.talk.oncall .line{font-size:15px}.dm{padding:13px 14px;gap:12px}.dm .pb{width:40px;height:40px}.dm b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.orb:before,.orbw .rg{animation:none!important}.orb{transition:none}}
 
 /* ===== pricing ===== */
