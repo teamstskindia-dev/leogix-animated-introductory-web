@@ -2,9 +2,17 @@
 
 import { useEffect, type CSSProperties } from "react";
 import { prefersReducedMotion } from "@/lib/sales/leoDemo";
+import { useClip } from "@/lib/sales/useClip";
 
-/** How it works (dark bento): the cards rise, then each illustration comes alive. */
+/** 7.4 → "00:07". */
+const mmss = (seconds: number) =>
+  `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+/** How it works (dark bento): the cards rise, then each illustration comes alive. The Engage card plays Leo's
+ *  real estate follow-up call when its button is pressed, and its bars move only while the call plays. */
 export default function How() {
+  const call = useClip();
+
   useEffect(() => {
     const cards = Array.from(document.querySelectorAll<HTMLElement>("#bento .bc"));
     const reduce = prefersReducedMotion();
@@ -24,20 +32,20 @@ export default function How() {
     window.addEventListener("resize", upd);
     upd();
 
-    // the Engage card's call timer
+    // the Engage card's call timer: where the recording is, back to 00:00 when it ends
     const t = document.getElementById("howT")!;
-    let n = 8;
-    const tick = window.setInterval(() => {
-      if (!cards[1].classList.contains("on")) return;
-      n = n >= 59 ? 8 : n + 1;
-      t.textContent = `00:${String(n).padStart(2, "0")}`;
-    }, 1000);
+    const clip = call.ref.current!;
+    const onTime = () => (t.textContent = mmss(clip.currentTime));
+    const onEnd = () => (t.textContent = mmss(0));
+    clip.addEventListener("timeupdate", onTime);
+    clip.addEventListener("ended", onEnd);
 
     return () => {
       window.removeEventListener("scroll", upd);
       window.removeEventListener("resize", upd);
       timers.forEach((id) => window.clearTimeout(id));
-      window.clearInterval(tick);
+      clip.removeEventListener("timeupdate", onTime);
+      clip.removeEventListener("ended", onEnd);
     };
   }, []);
 
@@ -58,16 +66,29 @@ export default function How() {
             <span className="srcd" style={{ left: "18%", top: "11%" }}><i style={{ background: "#3B82F6" }}>W</i>Website</span>
             <span className="srcd" style={{ left: "50%", top: "11%" }}><i style={{ background: "#1877F2" }}>f</i>Ads</span>
             <span className="srcd" style={{ left: "82%", top: "11%" }}><i style={{ background: "#F5A524" }}>↘</i>Walk-in</span>
-            <div className="leadp"><span className="a">RS</span><span><b>Rahul Sharma</b><small>Website enquiry</small></span><span className="nw">New</span></div>
+            <div className="leadp"><span className="a">SK</span><span><b>Shaban Khan</b><small>Website enquiry</small></span><span className="nw">New</span></div>
           </div></div>
         </article>
         <article className="bc loud pre">
           <div className="top"><span className="no">02</span><span className="tm">Engage</span></div>
           <h3>Engage<br />every buyer</h3>
           <p>Leo calls, chats on WhatsApp and follows up until the buyer is ready to talk business.</p>
-          <div className="art"><div className="voice">
+          <div className="art"><div className={`voice${call.playing ? " playing" : ""}`}>
             <div className="vbars" aria-hidden="true"><i style={{ "--h": "38%", animationDelay: "-0.00s" } as CSSProperties}></i><i style={{ "--h": "62%", animationDelay: "-0.11s" } as CSSProperties}></i><i style={{ "--h": "84%", animationDelay: "-0.22s" } as CSSProperties}></i><i style={{ "--h": "55%", animationDelay: "-0.33s" } as CSSProperties}></i><i style={{ "--h": "96%", animationDelay: "-0.44s" } as CSSProperties}></i><i style={{ "--h": "70%", animationDelay: "-0.55s" } as CSSProperties}></i><i style={{ "--h": "44%", animationDelay: "-0.66s" } as CSSProperties}></i><i style={{ "--h": "88%", animationDelay: "-0.77s" } as CSSProperties}></i><i style={{ "--h": "100%", animationDelay: "-0.88s" } as CSSProperties}></i><i style={{ "--h": "66%", animationDelay: "-0.99s" } as CSSProperties}></i><i style={{ "--h": "48%", animationDelay: "-0.00s" } as CSSProperties}></i><i style={{ "--h": "80%", animationDelay: "-0.11s" } as CSSProperties}></i><i style={{ "--h": "92%", animationDelay: "-0.22s" } as CSSProperties}></i><i style={{ "--h": "58%", animationDelay: "-0.33s" } as CSSProperties}></i><i style={{ "--h": "40%", animationDelay: "-0.44s" } as CSSProperties}></i><i style={{ "--h": "74%", animationDelay: "-0.55s" } as CSSProperties}></i><i style={{ "--h": "86%", animationDelay: "-0.66s" } as CSSProperties}></i><i style={{ "--h": "52%", animationDelay: "-0.77s" } as CSSProperties}></i><i style={{ "--h": "68%", animationDelay: "-0.88s" } as CSSProperties}></i><i style={{ "--h": "90%", animationDelay: "-0.99s" } as CSSProperties}></i><i style={{ "--h": "46%", animationDelay: "-0.00s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-0.11s" } as CSSProperties}></i></div>
-            <div className="vrow"><span className="who"><span className="a">RS</span><span><b>Following up</b><small>Rahul Sharma</small></span></span><span className="t" id="howT">00:08</span></div>
+            <div className="vrow">
+              <span className="who"><span className="a">SK</span><span><b>Following up</b><small>Shaban Khan</small></span></span>
+              <span className="vctl">
+                <span className="t" id="howT">00:00</span>
+                <button className="vplay" type="button" aria-pressed={call.playing} aria-label="Hear Leo's follow-up call" onClick={call.toggle}>
+                  {call.playing ? (
+                    <svg width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7-4.5z" /></svg>
+                  )}
+                </button>
+              </span>
+            </div>
+            <audio ref={call.ref} src="/voicesamples/clips/real-estate.mp3" preload="none" />
           </div></div>
         </article>
         <article className="bc pre">

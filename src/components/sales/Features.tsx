@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, type CSSProperties } from "react";
-import { playLeoDemo } from "@/lib/sales/leoDemo";
+import { useClip } from "@/lib/sales/useClip";
 
-/** Features bento: the cards rise as they come into view, then animate (counters, rings, bars, chat). */
+/** Features bento: the cards rise as they come into view, then animate (counters, rings, bars, chat). The RI calling
+ *  card plays Leo's test drive booking call when its button is pressed, and its wave moves only while the call plays. */
 export default function Features() {
+  const call = useClip();
+
   useEffect(() => {
     const cards = Array.from(document.querySelectorAll<HTMLElement>("#fgrid .fc2"));
     const timers: number[] = [];
@@ -37,15 +40,10 @@ export default function Features() {
     );
     cards.forEach((c) => io.observe(c));
 
-    const play = document.getElementById("fPlay")!;
-    const onPlay = () => playLeoDemo(0);
-    play.addEventListener("click", onPlay);
-
     return () => {
       io.disconnect();
       timers.forEach((id) => window.clearTimeout(id));
       rafs.forEach((id) => cancelAnimationFrame(id));
-      play.removeEventListener("click", onPlay);
     };
   }, []);
 
@@ -58,7 +56,8 @@ export default function Features() {
           <h3>Calls that sound human</h3>
           <p>Leo calls in a natural voice, asks the right questions and logs every answer to the lead.</p>
           <div className="art">
-            <div className="callart"><button className="playb" type="button" id="fPlay" aria-label="Hear Leo on a call"><svg width="22" height="22" viewBox="0 0 14 14" fill="#fff"><path d="M4 2.5v9l7-4.5z" /></svg></button><div className="cwave" aria-hidden="true"><i style={{ "--h": "40%", animationDelay: "-0.00s" } as CSSProperties}></i><i style={{ "--h": "70%", animationDelay: "-0.17s" } as CSSProperties}></i><i style={{ "--h": "95%", animationDelay: "-0.34s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-0.51s" } as CSSProperties}></i><i style={{ "--h": "85%", animationDelay: "-0.68s" } as CSSProperties}></i><i style={{ "--h": "50%", animationDelay: "-0.85s" } as CSSProperties}></i><i style={{ "--h": "100%", animationDelay: "-1.02s" } as CSSProperties}></i><i style={{ "--h": "65%", animationDelay: "-1.19s" } as CSSProperties}></i><i style={{ "--h": "80%", animationDelay: "-0.06s" } as CSSProperties}></i><i style={{ "--h": "35%", animationDelay: "-0.23s" } as CSSProperties}></i><i style={{ "--h": "55%", animationDelay: "-0.40s" } as CSSProperties}></i><i style={{ "--h": "75%", animationDelay: "-0.57s" } as CSSProperties}></i><i style={{ "--h": "45%", animationDelay: "-0.74s" } as CSSProperties}></i><i style={{ "--h": "90%", animationDelay: "-0.91s" } as CSSProperties}></i><i style={{ "--h": "30%", animationDelay: "-1.08s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-1.25s" } as CSSProperties}></i><i style={{ "--h": "40%", animationDelay: "-0.12s" } as CSSProperties}></i><i style={{ "--h": "70%", animationDelay: "-0.29s" } as CSSProperties}></i><i style={{ "--h": "50%", animationDelay: "-0.46s" } as CSSProperties}></i><i style={{ "--h": "35%", animationDelay: "-0.63s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-0.80s" } as CSSProperties}></i><i style={{ "--h": "45%", animationDelay: "-0.97s" } as CSSProperties}></i><i style={{ "--h": "30%", animationDelay: "-1.14s" } as CSSProperties}></i><i style={{ "--h": "50%", animationDelay: "-0.01s" } as CSSProperties}></i></div></div>
+            <div className={`callart${call.playing ? " playing" : ""}`}><button className="playb" type="button" aria-pressed={call.playing} aria-label="Hear Leo on a call" onClick={call.toggle}>{call.playing ? <svg width="22" height="22" viewBox="0 0 14 14" fill="#fff"><rect x="3.5" y="3" width="2.4" height="8" rx="1" /><rect x="8.1" y="3" width="2.4" height="8" rx="1" /></svg> : <svg width="22" height="22" viewBox="0 0 14 14" fill="#fff"><path d="M4 2.5v9l7-4.5z" /></svg>}</button><div className="cwave" aria-hidden="true"><i style={{ "--h": "40%", animationDelay: "-0.00s" } as CSSProperties}></i><i style={{ "--h": "70%", animationDelay: "-0.17s" } as CSSProperties}></i><i style={{ "--h": "95%", animationDelay: "-0.34s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-0.51s" } as CSSProperties}></i><i style={{ "--h": "85%", animationDelay: "-0.68s" } as CSSProperties}></i><i style={{ "--h": "50%", animationDelay: "-0.85s" } as CSSProperties}></i><i style={{ "--h": "100%", animationDelay: "-1.02s" } as CSSProperties}></i><i style={{ "--h": "65%", animationDelay: "-1.19s" } as CSSProperties}></i><i style={{ "--h": "80%", animationDelay: "-0.06s" } as CSSProperties}></i><i style={{ "--h": "35%", animationDelay: "-0.23s" } as CSSProperties}></i><i style={{ "--h": "55%", animationDelay: "-0.40s" } as CSSProperties}></i><i style={{ "--h": "75%", animationDelay: "-0.57s" } as CSSProperties}></i><i style={{ "--h": "45%", animationDelay: "-0.74s" } as CSSProperties}></i><i style={{ "--h": "90%", animationDelay: "-0.91s" } as CSSProperties}></i><i style={{ "--h": "30%", animationDelay: "-1.08s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-1.25s" } as CSSProperties}></i><i style={{ "--h": "40%", animationDelay: "-0.12s" } as CSSProperties}></i><i style={{ "--h": "70%", animationDelay: "-0.29s" } as CSSProperties}></i><i style={{ "--h": "50%", animationDelay: "-0.46s" } as CSSProperties}></i><i style={{ "--h": "35%", animationDelay: "-0.63s" } as CSSProperties}></i><i style={{ "--h": "60%", animationDelay: "-0.80s" } as CSSProperties}></i><i style={{ "--h": "45%", animationDelay: "-0.97s" } as CSSProperties}></i><i style={{ "--h": "30%", animationDelay: "-1.14s" } as CSSProperties}></i><i style={{ "--h": "50%", animationDelay: "-0.01s" } as CSSProperties}></i></div></div>
+            <audio ref={call.ref} src="/voicesamples/clips/automotive.mp3" preload="none" />
             <div className="ctr"><span>Needs <b>20 seats</b></span><span>Timeline <b>this month</b></span><span>Meeting <b>Sat, 11 am</b></span></div>
           </div>
         </article>
