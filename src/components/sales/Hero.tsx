@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { LOGO } from "@/lib/content";
 import { asset, LEOGIX_HOME } from "@/lib/sales/site";
 import { prefersReducedMotion } from "@/lib/sales/leoDemo";
+import { useClip } from "@/lib/sales/useClip";
 import { pinToViewportBottom } from "@/lib/sales/stickyPin";
 
 /** Leo's intro, played by the "Hear the Leo" button (public/voicesamples/leo-intro.mp3). */
@@ -42,14 +43,8 @@ const BARS = WAVE.map(([l, w, h], i) => (
 /** Hero: headline, the phone with the live call and the floating cards (entrance, float, parallax). */
 export default function Hero() {
   // "Hear the Leo": the button plays and pauses Leo's intro
-  const introRef = useRef<HTMLAudioElement>(null);
-  const [hearing, setHearing] = useState(false);
-  const toggleHear = () => {
-    const a = introRef.current;
-    if (!a) return;
-    if (a.paused) a.play().catch(() => setHearing(false));
-    else a.pause();
-  };
+  const intro = useClip();
+  const hearing = intro.playing;
 
   useEffect(() => {
     const reduce = prefersReducedMotion();
@@ -173,7 +168,7 @@ export default function Hero() {
         <p className="sub rise" style={{ transitionDelay: ".2s" }}>Leo manages every lead, call, WhatsApp chat, follow-up and meeting, for any industry. Run it in RI&nbsp;Mode, or switch to Manual and stay in control.</p>
         <div className="acts rise" style={{ transitionDelay: ".28s" }}>
           <a className="go" href="#demo">Get started <i><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" /></svg></i></a>
-          <button className={`hear${hearing ? " live" : ""}`} id="hear" type="button" aria-pressed={hearing} onClick={toggleHear}>
+          <button className={`hear${hearing ? " live" : ""}`} id="hear" type="button" aria-pressed={hearing} onClick={intro.toggle}>
             <span className="pl">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
                 {hearing ? <path d="M3.5 2.5h2.5v9H3.5zM8 2.5h2.5v9H8z" /> : <path d="M4 2.5v9l7-4.5z" />}
@@ -182,7 +177,7 @@ export default function Hero() {
             <span>Hear the Leo</span>
             <span className="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </button>
-          <audio ref={introRef} src={LEO_INTRO} preload="none" onPlay={() => setHearing(true)} onPause={() => setHearing(false)} onEnded={() => setHearing(false)} />
+          <audio ref={intro.ref} src={LEO_INTRO} preload="none" />
         </div>
       </div>
 
