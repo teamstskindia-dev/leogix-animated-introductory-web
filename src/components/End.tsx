@@ -98,7 +98,7 @@ export default function End() {
             </i>
           </a>
           <button type="button" className="btn btn-glass max-md:h-12 max-md:w-full max-md:justify-center" onClick={() => openContact()}>
-            Talk to us
+            Contact us
           </button>
         </div>
         <div className="mt-11 flex gap-2.5 max-md:mt-[22px] max-md:w-[300px] max-md:flex-wrap max-md:justify-center">

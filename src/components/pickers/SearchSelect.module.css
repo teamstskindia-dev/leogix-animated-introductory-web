@@ -1,0 +1,169 @@
+/* The searchable dropdown (SearchSelect.tsx) used by the country and language pickers on both pages. A CSS Module, so
+   it works under globals.css and sales.css alike (like Dock.module.css). Colours come from the page's --ink / --grey /
+   --mute; --sp-accent (set by the page) lights up focus and the active row. */
+
+.root {
+  display: flex;
+}
+/* the list hangs under this element (a "field"), not under the box around it (the phone field's picker) */
+.anchor {
+  position: relative;
+}
+
+/* only what a page's field class doesn't set: these rules are unlayered, so they would beat the homepage's layered .field */
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+/* inside the phone box: no box of its own, a line on its right */
+.inline {
+  padding: 0 10px 0 14px;
+  border: 0;
+  border-right: 1px solid rgba(26, 29, 35, 0.1);
+  border-radius: 14px 0 0 14px;
+  background: none;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--ink, #1a1d23);
+}
+.inline:hover {
+  background: rgba(26, 29, 35, 0.03);
+}
+.inline:focus-visible {
+  outline: 2px solid var(--sp-accent, #f75831);
+  outline-offset: -2px;
+}
+/* a whole field: the page's own field class gives it its box */
+.field {
+  width: 100%;
+}
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.valueHint {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--mute, #9aa0aa);
+}
+.placeholder {
+  color: var(--mute, #9aa0aa);
+}
+.chev {
+  flex-shrink: 0;
+  color: var(--mute, #9aa0aa);
+  transition: transform 0.2s;
+}
+.trigger[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+
+/* the open list */
+.panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  /* a phone box in a half-width column is too narrow for country names */
+  min-width: min(280px, calc(100vw - 64px));
+  z-index: 20;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid rgba(26, 29, 35, 0.1);
+  box-shadow: 0 24px 48px -20px rgba(40, 20, 60, 0.35);
+  color: var(--ink, #1a1d23);
+  text-align: left;
+}
+.search {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(26, 29, 35, 0.12);
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink, #1a1d23);
+  outline: none;
+}
+.search:focus {
+  border-color: var(--sp-accent, #f75831);
+}
+.list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.group {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute, #9aa0aa);
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14.5px;
+}
+.hi {
+  background: color-mix(in srgb, var(--sp-accent, #f75831) 9%, #fff);
+}
+.option[aria-selected="true"] {
+  font-weight: 700;
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hint {
+  flex-shrink: 0;
+  color: var(--grey, #5c6370);
+  font-variant-numeric: tabular-nums;
+}
+.none {
+  padding: 12px 10px;
+  text-align: center;
+  color: var(--mute, #9aa0aa);
+  font-size: 14px;
+}
+
+/* a country's flag (SVG) */
+.flag {
+  display: block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 16px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(26, 29, 35, 0.1);
+  overflow: hidden;
+}
+.flagNone {
+  background: #eceae7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}

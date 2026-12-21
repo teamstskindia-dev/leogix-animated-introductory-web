@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { LOGO } from "@/lib/content";
-import { asset, LEOGIX_HOME } from "@/lib/sales/site";
+import { asset, LEOGIX_HOME, SALES_CONTACT_URL } from "@/lib/sales/site";
 import { prefersReducedMotion } from "@/lib/sales/leoDemo";
 import { useClip } from "@/lib/sales/useClip";
 import { pinToViewportBottom } from "@/lib/sales/stickyPin";
@@ -167,7 +167,7 @@ export default function Hero() {
         <h1 className="rise" style={{ transitionDelay: ".12s" }}>From first lead to final sale.<span className="l2">Leo <span className="g">runs it all.</span></span></h1>
         <p className="sub rise" style={{ transitionDelay: ".2s" }}>Leo manages every lead, call, WhatsApp chat, follow-up and meeting, for any industry. Run it in RI&nbsp;Mode, or switch to Manual and stay in control.</p>
         <div className="acts rise" style={{ transitionDelay: ".28s" }}>
-          <a className="go" href="#demo">Get started <i><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" /></svg></i></a>
+          <a className="go" href={SALES_CONTACT_URL}>Get started <i><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" /></svg></i></a>
           <button className={`hear${hearing ? " live" : ""}`} id="hear" type="button" aria-pressed={hearing} onClick={intro.toggle}>
             <span className="pl">
               <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">

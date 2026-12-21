@@ -1,4 +1,5 @@
 import type { ProductSlug } from "@/lib/content";
+import { SALES_CONTACT_URL } from "@/lib/sales/site";
 
 /**
  * The floating Dock navbar (components/Dock.tsx) is the same on every page; only its links and the screen edge it
@@ -47,7 +48,7 @@ export type DockNav = {
   soonHref: string;
   /** links after "Products", in page order */
   links: DockLink[];
-  /** the dark button at the end */
+  /** the dark button at the end (Sales: the page's Book a demo popup) */
   cta: { label: string; href: string };
 };
 
@@ -63,7 +64,7 @@ export const DOCK: Record<DockVariant, DockNav> = {
       { label: "Company", href: "#beliefStage", section: "beliefStage", hideSm: true },
       { label: "Trust", href: "#trustStage", section: "trustStage" },
     ],
-    cta: { label: "Talk to us", href: "#endStage" },
+    cta: { label: "Contact us", href: "#endStage" },
   },
   // Wider screens: at the top over the hero, where the bottom of the screen is the phone and its call animation;
   // at the bottom once past it. Phones: always at the bottom, small, with only Home and Products next to the logo
@@ -81,6 +82,6 @@ export const DOCK: Record<DockVariant, DockNav> = {
       { label: "Pricing", href: "#pricing", section: "pricing", hideSm: true },
       { label: "FAQ", href: "#faq", section: "faq", hideSm: true },
     ],
-    cta: { label: "Book a demo", href: "#demo" },
+    cta: { label: "Book a demo", href: SALES_CONTACT_URL },
   },
 };

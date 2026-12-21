@@ -1,14 +1,15 @@
 import { BASE_PATH } from "@/lib/sales/site";
+import { TSK_API_URL } from "@/lib/tskApi";
 
 /**
  * The live "Talk to Leo" call: the visitor talks to Leo from the browser through the voice backend's public demo
  * (the contract is the backend's docs/visitor-voice-sample.md).
  *
  *  0. before it, the start popup (TalkStart.tsx) shows the rules and the time left (fetchDemoStatus) and takes the
- *     visitor's name and phone number
+ *     visitor's name, phone number and language
  *  1. the microphone (asked first, so a slow "Allow" can't use up the 30 s ticket, and a refusal costs no talk time)
  *  2. a one-time token from this site's server (POST /products/sales/api/voice-sample-token)
- *  3. POST <voice API>/api/v1/public/voice-sample/session { token, name, phone } → a ticket, or the server's message
+ *  3. POST <voice API>/api/v1/public/voice-sample/session { token, name, phone, language } → a ticket, or the server's message
  *     (for example the "come back later" one once the visitor's free time is used up)
  *  4. WS <voice API>/public/voice-sample/stream?ticket=… → PCM16 both ways, plus transcripts and the time left
  *
@@ -17,8 +18,8 @@ import { BASE_PATH } from "@/lib/sales/site";
  * cancellation is on and auto gain is off; the server turns the mic down further before Leo hears it.
  */
 
-/** The voice backend (the TSK API's origin, without /api). */
-export const VOICE_API_URL = (process.env.NEXT_PUBLIC_VOICE_API_URL ?? "http://localhost:8585").replace(/\/$/, "");
+/** The voice backend (the TSK API's origin, without /api; lib/tskApi.ts). */
+export const VOICE_API_URL = TSK_API_URL;
 
 const TOKEN_URL = `${BASE_PATH}/api/voice-sample-token`;
 /** After "End call", how long to wait for the server's goodbye before closing anyway. */
@@ -26,11 +27,13 @@ const END_GRACE_MS = 3000;
 
 export type LiveCallPhase = "mic" | "connecting" | "live" | "ending";
 
-/** Who is calling, from the start popup: Leo greets them by name, and remembers them by their number. */
+/** Who is calling, from the start popup: Leo greets them by name, speaks their language, and remembers them by their number. */
 export interface VisitorContact {
   name: string;
   /** With its country code, E.164 ("+919876543210"). */
   phone: string;
+  /** The language Leo talks in from the first line: a Sarvam code ("ta-IN"; lib/languages.ts TALK_LANGUAGES). */
+  language: string;
 }
 
 /** The demo's rules and this visitor's time left, for the start popup (GET …/public/voice-sample/status). */
@@ -195,7 +198,7 @@ async function openSession(contact: VisitorContact): Promise<Ticket> {
     const res = await fetch(`${VOICE_API_URL}/api/v1/public/voice-sample/session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, name: contact.name, phone: contact.phone }),
+      body: JSON.stringify({ token, name: contact.name, phone: contact.phone, language: contact.language }),
     });
     const body = (await res.json().catch(() => ({}))) as Json;
     const data = (body.data ?? {}) as Json;
