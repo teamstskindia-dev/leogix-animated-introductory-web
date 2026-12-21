@@ -98,6 +98,12 @@
     pointer-events: none;
     will-change: opacity, transform, filter;
   }
+  /* touch screens: HeroPin fades About in without the blur */
+  @media (hover: none) and (pointer: coarse) {
+    .hero-pin > .stage + .stage {
+      will-change: opacity, transform;
+    }
+  }
   .hero-pin .about-art {
     background: transparent;
   }
@@ -1143,12 +1149,26 @@
       transparent 2.5px 12px
     );
   }
+  /* the drawn line shows through a window that FlowMobile slides down over it: the window moves up and the line
+     inside moves back down by as much (two composited transforms, so scrolling repaints nothing). Hidden at first. */
+  .mline-win,
+  .mline-in {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+  .mline-win {
+    overflow: hidden;
+    transform: translateY(-100%);
+  }
+  .mline-in {
+    transform: translateY(100%);
+  }
   .mline,
   .mline-glow {
     position: absolute;
     background: linear-gradient(180deg, var(--g1), var(--g2) 25%, var(--g3) 50%, var(--g4) 75%, var(--g5));
     border-radius: 4px;
-    clip-path: inset(0 0 100% 0);
   }
   .mline {
     left: 32px;
@@ -1159,6 +1179,7 @@
     width: 12px;
     opacity: 0.35;
     filter: blur(8px);
+    clip-path: inset(0); /* the glow stays inside its own 12px band */
   }
   .mhead-ring {
     position: absolute;
@@ -1337,6 +1358,10 @@
       display: block;
       border-radius: 28px;
       padding: 40px 23px 41px;
+      /* all it would blur is the section's own plain gradient: the same look, without a screen-tall blur redone
+         while scrolling */
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .tlink {
       margin-top: 18px;

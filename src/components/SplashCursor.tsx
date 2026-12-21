@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { prefersReducedMotion } from "@/lib/utils";
+import { isTouchDevice, prefersReducedMotion } from "@/lib/utils";
 
 /**
  * Splash cursor for the CTA card: a small GPU fluid simulation (stable fluids: advection, vorticity,
  * pressure projection) drawn on a transparent canvas over the colour blobs and under the copy. Moving the
  * pointer over the card pushes ink in the Leogix colours, which swirls and fades out; a click bursts.
  * The canvas ignores the pointer (events are read from the card), so links and buttons work as before.
+ * Not on touch screens (no cursor there): the card shows just its colours.
  */
 
 const PALETTE = ["#ffb547", "#ff6a5b", "#e9408f", "#8b5cf6", "#3b82f6"];
@@ -613,6 +614,12 @@ export default function SplashCursor() {
     const canvas = ref.current;
     const host = canvas?.parentElement;
     if (!canvas || !host || prefersReducedMotion()) return;
+    // touch screens have no cursor to follow: a tap, or a swipe that starts on the card, would only set off seconds
+    // of fluid simulation while the page scrolls
+    if (isTouchDevice()) {
+      canvas.style.display = "none";
+      return;
+    }
     const stop = startSplash(canvas, host);
     if (!stop) canvas.style.display = "none"; // no WebGL: just the colours, no blank box
     return stop ?? undefined;

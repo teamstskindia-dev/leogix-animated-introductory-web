@@ -19,18 +19,30 @@ export default function End() {
     if (!mesh) return;
     const els = Array.from(mesh.children) as HTMLElement[];
     const field = createBlobField();
+    // the card's and the blobs' sizes, measured when the card changes size rather than every frame
+    let W = 0;
+    let H = 0;
+    let half: { w: number; h: number }[] = [];
+    const measure = () => {
+      W = mesh.clientWidth;
+      H = mesh.clientHeight;
+      half = els.map((el) => ({ w: el.offsetWidth / 2, h: el.offsetHeight / 2 }));
+    };
     const place = () => {
-      const W = mesh.clientWidth;
-      const H = mesh.clientHeight;
       field.blobs.forEach((b, i) => {
-        const el = els[i];
-        const x = b.p.x * W - el.offsetWidth / 2;
-        const y = b.p.y * H - el.offsetHeight / 2;
-        el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+        const x = b.p.x * W - half[i].w;
+        const y = b.p.y * H - half[i].h;
+        els[i].style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       });
     };
+    measure();
     place();
-    if (prefersReducedMotion()) return;
+    const ro = new ResizeObserver(() => {
+      measure();
+      place();
+    });
+    ro.observe(mesh);
+    if (prefersReducedMotion()) return () => ro.disconnect();
 
     // runs only while the card is on screen: the blobs are still in their corners when it first scrolls
     // into view, and carry on from where they were when it comes back
@@ -38,7 +50,7 @@ export default function End() {
     let last = 0;
     const frame = (now: number) => {
       // a dropped or background frame must not jump the blobs
-      if (last) field.step(Math.min(now - last, 50) / 1000, mesh.clientWidth, mesh.clientHeight);
+      if (last) field.step(Math.min(now - last, 50) / 1000, W, H);
       last = now;
       place();
       raf = requestAnimationFrame(frame);
@@ -51,6 +63,7 @@ export default function End() {
     io.observe(mesh);
     return () => {
       io.disconnect();
+      ro.disconnect();
       cancelAnimationFrame(raf);
     };
   }, []);
