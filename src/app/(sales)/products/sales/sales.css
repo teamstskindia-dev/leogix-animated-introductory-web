@@ -1,6 +1,8 @@
 /* Leogix Sales: the stylesheet of the original page (leogix-sigma.vercel.app/sales), kept as-is.
    Changes: the font family points at the self-hosted Urbanist from next/font; for Talk to Leo's live call, the
-   button's states (.tb1.on, .tb1:disabled), a smaller transcript (.talk.oncall .line) and the tip (.ttip). */
+   button's states (.tb1.on, .tb1:disabled), a smaller transcript (.talk.oncall .line) and the tip (.ttip); on
+   phones, the WhatsApp section's phone grows with the screen height and sits centred above the Dock (--ws); the
+   floating Try now button (.trynow). */
 :root{--ink:#1A1D23;--grey:#5C6370;--mute:#9AA0AA;--amber:#FFB547;--orange:#F75831;--coral:#FF6A5B;--rose:#E8406C;--bg:#FFFBF8}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -231,15 +233,19 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .wfc .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex-shrink:0}
 .wfc small{display:block;font-size:12px;font-weight:600;color:var(--mute)}.wfc b{display:block;font-size:14.5px;font-weight:700}
 .wfc.dark{background:var(--ink);border-color:var(--ink);color:#fff}.wfc.dark small{color:rgba(255,255,255,.6)}
+/* phones: --ws is the phone's scale, bigger on taller screens (below); the pinned screen keeps the Dock's 76px at
+   the bottom clear, and the content sits in the middle of what is left (margin:auto: from the top if it doesn't fit) */
 @media (max-width:900px){
-  .wa{height:400vh;padding-top:90px}.wpin{align-items:flex-start;padding-top:40px}
+  .wa{--ws:.62;height:400vh;padding-top:90px}.wpin{height:100vh;height:100svh;align-items:flex-start;padding-top:40px;padding-bottom:76px}.wwrap{margin:auto 0}
   .wwrap{grid-template-columns:1fr;gap:0}.wcopy{text-align:center}.wa .eb,.wa .sub{display:none}
   .wa h2{margin-top:0;font-size:32px}
   .wsteps{margin:14px auto 0;max-width:360px}.wsteps li{display:none;padding:0;text-align:center;font-size:15px}.wsteps li:before,.wsteps li:after{display:none}.wsteps li.on{display:block}
-  .wstage{height:430px;margin-top:10px}.wphone{transform:scale(.62)}.wstage:before{width:380px;height:380px}
-  .wfc{padding:9px 12px;border-radius:14px;gap:9px;top:calc(var(--t)*.66)}.wfc .ic{width:28px;height:28px;border-radius:9px}.wfc .ic svg{width:15px;height:15px}.wfc b{font-size:12.5px}.wfc small{font-size:10.5px}
+  .wstage{height:calc(640px*var(--ws) + 33px);margin-top:10px}.wphone{transform:scale(var(--ws))}.wstage:before{width:calc(613px*var(--ws));height:calc(613px*var(--ws))}
+  .wfc{padding:9px 12px;border-radius:14px;gap:9px;top:calc(var(--t)*var(--ws)/.95)}.wfc .ic{width:28px;height:28px;border-radius:9px}.wfc .ic svg{width:15px;height:15px}.wfc b{font-size:12.5px}.wfc small{font-size:10.5px}
   .wfc.l{left:6px!important}.wfc.r{right:6px!important}
 }
+@media (max-width:900px) and (min-height:760px){.wa{--ws:.68}}
+@media (max-width:900px) and (min-height:840px){.wa{--ws:.78}}
 @media (prefers-reduced-motion:reduce){.wa{height:auto}.wpin{position:relative;height:auto;padding:80px 20px}.wfc,.wphone .screen img,.wsteps li{transition:none}}
 
 /* ===== section 4: kinetic statement (pills) ===== */
@@ -567,6 +573,16 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 @media (max-width:980px){.tw{grid-template-columns:1fr}}
 @media (max-width:760px){.talk{padding:50px 12px 100px}.talk h2{font-size:34px}.talk .tp{font-size:16px}.tw{margin-top:36px}.stagec{min-height:460px;padding:30px 18px 22px;border-radius:26px}.orbw{width:190px;height:190px}.orb{width:160px;height:160px}.line{font-size:18px;min-height:100px}.talk.oncall .line{font-size:15px}.dm{padding:13px 14px;gap:12px}.dm .pb{width:40px;height:40px}.dm b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.orb:before,.orbw .rg{animation:none!important}.orb{transition:none}}
+/* the floating Try now button (Talk.tsx): a small Talk to Leo orb; sits above the Dock where the Dock could reach it */
+.trynow{position:fixed;right:20px;bottom:24px;z-index:50;display:inline-flex;align-items:center;gap:9px;height:46px;padding:0 18px 0 7px;border-radius:99px;background:rgba(255,255,255,.94);border:1px solid rgba(26,29,35,.07);font-size:15px;font-weight:600;color:var(--ink);box-shadow:0 18px 40px -18px rgba(120,40,10,.45),0 4px 12px -6px rgba(26,29,35,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .25s}
+.trynow:hover{transform:translateY(-2px)}
+.trynow:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.tn-orb{position:relative;flex-shrink:0;width:32px;height:32px;border-radius:50%;overflow:hidden;background:#F75831;transform:translateZ(0)}
+.tn-orb:before{content:"";position:absolute;inset:-25%;background:conic-gradient(from 0deg,#FFB547,#F75831,#E8406C,#C9A7F0,#FFD3A8,#FFB547);filter:blur(5px);animation:orbs 8s linear infinite}
+.tn-orb:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75),transparent 42%)}
+@media (max-width:1000px){.trynow{bottom:104px}}
+@media (max-width:767px){.trynow{right:12px;bottom:84px}}
+@media (prefers-reduced-motion:reduce){.tn-orb:before{animation:none}.trynow{transition:none}}
 
 /* ===== pricing ===== */
 .price{padding:150px 20px 40px;background:var(--bg)}
