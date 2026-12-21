@@ -1,0 +1,77 @@
+/* Talk to Leo's start popup (TalkStart.tsx) and its country picker (CountryPicker.tsx). Uses the page's colours from
+   sales.css; the Start button is the page's .tb1. Loaded with the popup, the first time Talk to Leo is tapped. */
+.ls-wrap{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:16px;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
+.ls-wrap.open{visibility:visible;opacity:1}
+.ls-bg{position:absolute;inset:0;background:rgba(20,17,28,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ls-card{position:relative;width:100%;max-width:520px;max-height:calc(100svh - 32px);overflow-y:auto;overscroll-behavior:contain;
+  padding:30px 30px 26px;border-radius:28px;background:#fff;color:var(--ink);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 40px 80px -30px rgba(40,20,60,.55);transform:translateY(14px) scale(.98);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.ls-wrap.open .ls-card{transform:none}
+
+.ls-x{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+  background:#fff;border:1px solid rgba(26,29,35,.1);color:var(--grey);transition:background .2s,color .2s}
+.ls-x:hover{background:#F6F3F0;color:var(--ink)}
+
+.ls-eb{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 13px;border-radius:99px;background:#fff;border:1px solid rgba(26,29,35,.08);font-size:12.5px;font-weight:600;color:var(--grey)}
+.ls-eb:before{content:"";width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.ls-card h3{margin-top:14px;padding-right:40px;font-size:32px;line-height:1.08;font-weight:500;letter-spacing:-.03em}
+.ls-card h3 span{background:linear-gradient(90deg,var(--amber),var(--orange) 45%,var(--rose));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ls-sub{margin-top:8px;font-size:15px;line-height:1.5;color:var(--grey)}
+
+.ls-card form{margin-top:18px}
+.ls-label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--grey)}
+.ls-field,.ls-phone{width:100%;height:50px;border-radius:14px;border:1px solid rgba(26,29,35,.14);background:#fff;transition:border-color .2s,box-shadow .2s}
+.ls-field{padding:0 16px;font:inherit;font-size:16px;color:var(--ink);outline:none}
+.ls-field::placeholder,.ls-num::placeholder{color:var(--mute)}
+.ls-field:focus,.ls-phone:focus-within{border-color:var(--orange);box-shadow:0 0 0 4px rgba(247,88,49,.14)}
+.ls-field[aria-invalid="true"],.ls-phone.bad{border-color:#C2364A;box-shadow:0 0 0 4px rgba(194,54,74,.1)}
+.ls-err{margin-top:6px;font-size:13px;font-weight:600;color:#C2364A}
+
+/* the phone field: the country picker and the number, in one box */
+.ls-phone{position:relative;display:flex;align-items:stretch}
+.ls-num{flex:1;min-width:0;padding:0 16px 0 12px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;border-radius:0 14px 14px 0}
+.ls-cc{position:static;display:flex}
+.ls-ccb{display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border:0;border-right:1px solid rgba(26,29,35,.1);background:none;cursor:pointer;
+  font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);border-radius:14px 0 0 14px}
+.ls-ccb:hover{background:#FBF8F5}
+.ls-ccb:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.ls-chev{color:var(--mute);transition:transform .2s}
+.ls-ccb[aria-expanded="true"] .ls-chev{transform:rotate(180deg)}
+.cflag{display:block;flex-shrink:0;width:24px;height:16px;border-radius:3px;box-shadow:0 0 0 1px rgba(26,29,35,.1);overflow:hidden}
+.cflag-none{background:#ECEAE7}
+
+/* the open list: under the whole phone field, as wide as it */
+.ls-list{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;padding:8px;border-radius:16px;background:#fff;
+  border:1px solid rgba(26,29,35,.1);box-shadow:0 24px 48px -20px rgba(40,20,60,.35)}
+.ls-search{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(26,29,35,.12);font:inherit;font-size:15px;color:var(--ink);outline:none}
+.ls-search:focus{border-color:var(--orange)}
+.ls-list ul{list-style:none;margin-top:6px;max-height:240px;overflow-y:auto;overscroll-behavior:contain}
+.ls-list li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14.5px}
+.ls-list li.hi{background:#FFF3EC}
+.ls-list li[aria-selected="true"]{font-weight:700}
+.ls-cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-cd{color:var(--grey);font-variant-numeric:tabular-nums}
+.ls-list li.ls-none{cursor:default;color:var(--mute);justify-content:center}
+
+/* the rules */
+.ls-rules{margin-top:18px;padding:14px 18px 14px 36px;border-radius:18px;background:#FFF7F2;border:1px solid rgba(247,88,49,.12);
+  font-size:14px;line-height:1.5;color:var(--ink)}
+.ls-rules li+li{margin-top:5px}
+.ls-rules li::marker{color:var(--orange);font-weight:700}
+.ls-note{margin-top:12px;font-size:14px;font-weight:600;color:var(--grey)}
+.ls-note.warn{padding:10px 14px;border-radius:12px;background:#FDEEF0;color:#A32638}
+
+.ls-foot{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.ls-privacy{font-size:12.5px;line-height:1.45;color:var(--mute)}
+.ls-foot .tb1{flex-shrink:0}
+
+@media (max-width:560px){
+  .ls-wrap{padding:10px}
+  .ls-card{padding:24px 18px 20px;border-radius:22px;max-height:calc(100svh - 20px)}
+  .ls-card h3{font-size:27px}
+  .ls-sub{font-size:14.5px}
+  .ls-rules{font-size:13.5px;padding:12px 14px 12px 32px}
+  .ls-foot{flex-direction:column-reverse;align-items:stretch;text-align:center}
+  .ls-foot .tb1{justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.ls-wrap,.ls-card,.ls-chev{transition:none}}

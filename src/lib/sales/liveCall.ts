@@ -4,9 +4,11 @@ import { BASE_PATH } from "@/lib/sales/site";
  * The live "Talk to Leo" call: the visitor talks to Leo from the browser through the voice backend's public demo
  * (the contract is the backend's docs/visitor-voice-sample.md).
  *
+ *  0. before it, the start popup (TalkStart.tsx) shows the rules and the time left (fetchDemoStatus) and takes the
+ *     visitor's name and phone number
  *  1. the microphone (asked first, so a slow "Allow" can't use up the 30 s ticket, and a refusal costs no talk time)
  *  2. a one-time token from this site's server (POST /products/sales/api/voice-sample-token)
- *  3. POST <voice API>/api/v1/public/voice-sample/session { token } → a ticket, or the server's message to show
+ *  3. POST <voice API>/api/v1/public/voice-sample/session { token, name, phone } → a ticket, or the server's message
  *     (for example the "come back later" one once the visitor's free time is used up)
  *  4. WS <voice API>/public/voice-sample/stream?ticket=… → PCM16 both ways, plus transcripts and the time left
  *
@@ -23,6 +25,27 @@ const TOKEN_URL = `${BASE_PATH}/api/voice-sample-token`;
 const END_GRACE_MS = 3000;
 
 export type LiveCallPhase = "mic" | "connecting" | "live" | "ending";
+
+/** Who is calling, from the start popup: Leo greets them by name, and remembers them by their number. */
+export interface VisitorContact {
+  name: string;
+  /** With its country code, E.164 ("+919876543210"). */
+  phone: string;
+}
+
+/** The demo's rules and this visitor's time left, for the start popup (GET …/public/voice-sample/status). */
+export interface DemoStatus {
+  /** false: the demo is switched off. */
+  enabled: boolean;
+  agentName: string;
+  /** Free talk time per visitor, and how long it takes to come back once used up (null: unknown). */
+  limitSeconds: number | null;
+  lockHours: number | null;
+  remainingSeconds: number | null;
+  /** The free time is used up: `message` says when to come back. */
+  locked: boolean;
+  message: string | null;
+}
 
 export interface LiveCallInfo {
   agentName: string;
@@ -130,6 +153,28 @@ type Json = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+/** The rules and this visitor's time left, or null when the voice backend can't be reached. */
+export async function fetchDemoStatus(signal?: AbortSignal): Promise<DemoStatus | null> {
+  try {
+    const res = await fetch(`${VOICE_API_URL}/api/v1/public/voice-sample/status`, { cache: "no-store", signal });
+    if (!res.ok) return null;
+    const body = (await res.json()) as Json;
+    const d = (body.data ?? {}) as Json;
+    if (typeof d.enabled !== "boolean") return null;
+    return {
+      enabled: d.enabled,
+      agentName: str(d.agentName) ?? "Leo",
+      limitSeconds: num(d.limitSeconds),
+      lockHours: num(d.lockHours),
+      remainingSeconds: num(d.remainingSeconds),
+      locked: d.locked === true,
+      message: str(d.message),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function fetchToken(): Promise<string> {
   const res = await fetch(TOKEN_URL, { method: "POST", cache: "no-store" });
   const body = (await res.json().catch(() => ({}))) as Json;
@@ -144,13 +189,13 @@ interface Ticket {
 }
 
 /** Token → ticket. A refused token (expired or already used) is retried once with a fresh one. */
-async function openSession(): Promise<Ticket> {
+async function openSession(contact: VisitorContact): Promise<Ticket> {
   for (let attempt = 0; ; attempt++) {
     const token = await fetchToken();
     const res = await fetch(`${VOICE_API_URL}/api/v1/public/voice-sample/session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token, name: contact.name, phone: contact.phone }),
     });
     const body = (await res.json().catch(() => ({}))) as Json;
     const data = (body.data ?? {}) as Json;
@@ -164,6 +209,7 @@ async function openSession(): Promise<Ticket> {
     if (code === "SAMPLE_LIMIT_REACHED") throw new CallError(message ?? "Your free demo time is used up. Please come back later.", true);
     if (code) throw new CallError(message ?? GENERIC);
     if (res.status === 429) throw new CallError("Too many tries. Please wait a minute and try again.");
+    if (res.status === 400) throw new CallError("Please check your name and phone number, then try again.");
     throw new CallError(GENERIC);
   }
 }
@@ -207,7 +253,10 @@ class LiveCallSession implements LiveCall {
   /** Why this side ended a live call, when it was a problem (shown unless the time is used up). */
   private failMessage: string | null = null;
 
-  constructor(private readonly h: LiveCallHandlers) {
+  constructor(
+    private readonly contact: VisitorContact,
+    private readonly h: LiveCallHandlers,
+  ) {
     const Ctx =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     this.ctx = new Ctx();
@@ -264,7 +313,7 @@ class LiveCallSession implements LiveCall {
       this.stream = stream;
 
       this.h.onPhase("connecting");
-      const { ticket, wsPath } = await openSession();
+      const { ticket, wsPath } = await openSession(this.contact);
       if (this.finished) return;
 
       const ws = new WebSocket(`${VOICE_API_URL.replace(/^http/, "ws")}${wsPath}?ticket=${encodeURIComponent(ticket)}`);
@@ -524,6 +573,6 @@ class LiveCallSession implements LiveCall {
 }
 
 /** Starts a live call. Call it straight from the visitor's click (the audio must start inside it). */
-export function startLiveCall(handlers: LiveCallHandlers): LiveCall {
-  return new LiveCallSession(handlers);
+export function startLiveCall(contact: VisitorContact, handlers: LiveCallHandlers): LiveCall {
+  return new LiveCallSession(contact, handlers);
 }
