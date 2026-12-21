@@ -1,13 +1,13 @@
 # Leogix — animated introductory website (frontend)
 
 Next.js 16 (App Router) + Tailwind CSS 4 + Lenis smooth scrolling.
-The API lives in the companion repo **leogix-animated-introductory-web-only-backend** (NestJS).
+Its API is the TSK backend (the Leogix SaaS API): Contact us and the Sales page's live call talk to it from the browser.
 
 ## Run
 
 ```bash
 npm install
-cp .env.example .env.local   # set NEXT_PUBLIC_API_URL to the backend, e.g. http://localhost:4221/api
+cp .env.example .env.local   # set NEXT_PUBLIC_VOICE_API_URL to the TSK backend, e.g. http://localhost:8585
 npm run dev                  # http://localhost:4220, and the Sales page at http://localhost:4220/products/sales
 ```
 
@@ -53,7 +53,9 @@ inline script before first paint), so positions match the design at any width.
 | CTA + footer | `src/components/End.tsx` | drifting gradient mesh, giant wordmark rises |
 | Floating nav | `src/components/Dock.tsx` | glass → solid → compact → hidden, products menu (shared with Sales) |
 | Smooth scroll | `src/components/SmoothScroll.tsx` | Lenis + smooth `#anchor` links |
-| Talk to us | `src/components/ContactModal.tsx` | dialog posting to `POST /api/contact` |
+| Contact us | `src/components/ContactModal.tsx`, `ContactForm.tsx` | dialog posting to the TSK backend's `POST /api/v1/public/contact` (checks and sending: `src/lib/useContactForm.ts`) |
+| Book a demo (Sales page) | `src/components/sales/SalesContactHost.tsx`, `SalesContact.tsx` | the same request for Leogix Sales, in a popup on the Sales page; every demo button opens it |
+| Pickers | `src/components/pickers/` | searchable country (flag) and language lists, shared by Contact us and Talk to Leo |
 
 Design tokens (Urbanist, Aurora gradient `#FFB547 → #FF6A5B → #E9408F → #8B5CF6 → #3B82F6`) are in
 `src/app/(site)/globals.css`; all copy and links are in `src/lib/content.ts`.

@@ -1,44 +1,60 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight } from "./icons";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 import { PRODUCTS } from "@/lib/content";
 import { CONTACT_EVENT, getLenis } from "@/lib/smooth";
-import { sendContact } from "@/lib/api";
+import type { ContactProduct } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type Status = "idle" | "sending" | "done" | "error";
-const CHOICES = [...PRODUCTS.map((p) => ({ slug: p.slug, label: p.name.replace("Leogix ", ""), logo: p.logo })), { slug: "ecosystem", label: "Everything", logo: "/assets/leogix-mark.png" }];
+const CHOICES: { slug: ContactProduct; label: string; logo: string }[] = [
+  ...PRODUCTS.map((p) => ({ slug: p.slug, label: p.name.replace("Leogix ", ""), logo: p.logo })),
+  { slug: "ecosystem", label: "Everything", logo: "/assets/leogix-mark.png" },
+];
+const isProduct = (v: unknown): v is ContactProduct => CHOICES.some((c) => c.slug === v);
 
-/** "Talk to us" dialog — posts to the NestJS backend (`POST /api/contact`). */
+/** The fields: loaded the first time the popup opens (phone checks, flag and language pickers). */
+const ContactForm = dynamic(() => import("./ContactForm"), {
+  ssr: false,
+  loading: () => <div className="mt-5 h-[300px] animate-pulse rounded-[14px] bg-soft" aria-busy="true" />,
+});
+
+/**
+ * "Contact us" dialog: posts to the TSK backend (POST /api/v1/public/contact; lib/api.ts), which saves it for the SaaS
+ * admin's Contact Requests page and emails the team. Opened by openContact() (lib/smooth.ts). The Sales page has its
+ * own popup for the same request (components/sales/SalesContact.tsx), as it doesn't load this page's stylesheet.
+ */
 export default function ContactModal() {
   const [open, setOpen] = useState(false);
-  const [product, setProduct] = useState("ecosystem");
-  const [status, setStatus] = useState<Status>("idle");
-  const [error, setError] = useState("");
-  const firstField = useRef<HTMLInputElement>(null);
+  const [product, setProduct] = useState<ContactProduct>("ecosystem");
+  const [sent, setSent] = useState(false);
+  /** the fields are loaded on the first opening and then kept (what was typed stays until it is sent) */
+  const [used, setUsed] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
       const p = (e as CustomEvent<{ product?: string }>).detail?.product;
-      setProduct(p ?? "ecosystem");
-      setStatus("idle");
-      setError("");
+      setProduct(isProduct(p) ? p : "ecosystem");
+      setSent(false);
+      setUsed(true);
       setOpen(true);
     };
     window.addEventListener(CONTACT_EVENT, onOpen);
     return () => window.removeEventListener(CONTACT_EVENT, onOpen);
   }, []);
 
-  // pause page scrolling while open; Esc closes
+  // pause page scrolling while open; Esc closes (unless a picker's list took it); the name field gets the focus
   useEffect(() => {
     if (!open) return;
     const lenis = getLenis();
     lenis?.stop();
     document.documentElement.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) setOpen(false);
+    };
     document.addEventListener("keydown", onKey);
-    const t = setTimeout(() => firstField.current?.focus(), 80);
+    const t = setTimeout(() => card.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus(), 80);
     return () => {
       lenis?.start();
       document.documentElement.style.overflow = "";
@@ -46,27 +62,6 @@ export default function ContactModal() {
       clearTimeout(t);
     };
   }, [open]);
-
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    setStatus("sending");
-    setError("");
-    try {
-      await sendContact({
-        name: String(f.get("name") ?? "").trim(),
-        email: String(f.get("email") ?? "").trim(),
-        company: String(f.get("company") ?? "").trim() || undefined,
-        message: String(f.get("message") ?? "").trim() || undefined,
-        website: String(f.get("website") ?? ""),
-        product,
-      });
-      setStatus("done");
-    } catch (err) {
-      setStatus("error");
-      setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "We couldn’t reach the server. Please try again in a moment.");
-    }
-  }
 
   return (
     <div
@@ -79,6 +74,7 @@ export default function ContactModal() {
       <div className="absolute inset-0 bg-[rgba(20,17,28,.45)] backdrop-blur-[6px]" onClick={() => setOpen(false)} />
 
       <div
+        ref={card}
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-title"
@@ -99,7 +95,7 @@ export default function ContactModal() {
           </svg>
         </button>
 
-        {status === "done" ? (
+        {sent ? (
           <div className="py-8 text-center">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-live-bg text-live">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -117,8 +113,8 @@ export default function ContactModal() {
             </button>
           </div>
         ) : (
-          <form onSubmit={onSubmit}>
-            <div className="eb">TALK TO US</div>
+          <>
+            <div className="eb">CONTACT US</div>
             <h3 id="contact-title" className="mt-3 pr-10 text-[34px] leading-[1.08] font-medium tracking-[-0.03em]">
               Let&rsquo;s bring <em className="grad-text font-light italic">real</em> intelligence to your team.
             </h3>
@@ -142,27 +138,8 @@ export default function ContactModal() {
               ))}
             </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <input ref={firstField} className="field" name="name" placeholder="Your name" required minLength={2} maxLength={80} autoComplete="name" />
-              <input className="field" name="email" type="email" placeholder="Work email" required maxLength={160} autoComplete="email" />
-              <input className="field sm:col-span-2" name="company" placeholder="Company (optional)" maxLength={120} autoComplete="organization" />
-              <textarea className="field sm:col-span-2" name="message" placeholder="What would you like Leogix to do for you?" maxLength={2000} />
-              {/* honeypot: hidden from people, bots fill it in */}
-              <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-            </div>
-
-            {status === "error" && <p className="mt-3 text-[14px] font-medium text-[#C2364A]">{error}</p>}
-
-            <div className="mt-6 flex items-center justify-between gap-4">
-              <p className="text-[12.5px] leading-[1.45] text-mute">We never sell your data.</p>
-              <button type="submit" className="btn btn-dark disabled:opacity-60" disabled={status === "sending"}>
-                {status === "sending" ? "Sending…" : "Send message"}
-                <i className="bi">
-                  <ArrowRight />
-                </i>
-              </button>
-            </div>
-          </form>
+            {used && <ContactForm product={product} source="homepage" onSent={() => setSent(true)} />}
+          </>
         )}
       </div>
     </div>
