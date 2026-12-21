@@ -1,5 +1,6 @@
-/* Talk to Leo's start popup (TalkStart.tsx) and its country picker (CountryPicker.tsx). Uses the page's colours from
-   sales.css; the Start button is the page's .tb1. Loaded with the popup, the first time Talk to Leo is tapped. */
+/* The Sales page's popups: Talk to Leo's start popup (TalkStart.tsx) and Book a demo (SalesContact.tsx). Uses the page's
+   colours from sales.css; their buttons are the page's .tb1. The country and language pickers are components/pickers,
+   styled in their own CSS module. Loaded with a popup, the first time one is opened. */
 .ls-wrap{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:16px;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s}
 .ls-wrap.open{visibility:visible;opacity:1}
 .ls-bg{position:absolute;inset:0;background:rgba(20,17,28,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -30,28 +31,15 @@
 /* the phone field: the country picker and the number, in one box */
 .ls-phone{position:relative;display:flex;align-items:stretch}
 .ls-num{flex:1;min-width:0;padding:0 16px 0 12px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);outline:none;border-radius:0 14px 14px 0}
-.ls-cc{position:static;display:flex}
-.ls-ccb{display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;border:0;border-right:1px solid rgba(26,29,35,.1);background:none;cursor:pointer;
-  font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);border-radius:14px 0 0 14px}
-.ls-ccb:hover{background:#FBF8F5}
-.ls-ccb:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
-.ls-chev{color:var(--mute);transition:transform .2s}
-.ls-ccb[aria-expanded="true"] .ls-chev{transform:rotate(180deg)}
-.cflag{display:block;flex-shrink:0;width:24px;height:16px;border-radius:3px;box-shadow:0 0 0 1px rgba(26,29,35,.1);overflow:hidden}
-.cflag-none{background:#ECEAE7}
 
-/* the open list: under the whole phone field, as wide as it */
-.ls-list{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:5;padding:8px;border-radius:16px;background:#fff;
-  border:1px solid rgba(26,29,35,.1);box-shadow:0 24px 48px -20px rgba(40,20,60,.35)}
-.ls-search{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid rgba(26,29,35,.12);font:inherit;font-size:15px;color:var(--ink);outline:none}
-.ls-search:focus{border-color:var(--orange)}
-.ls-list ul{list-style:none;margin-top:6px;max-height:240px;overflow-y:auto;overscroll-behavior:contain}
-.ls-list li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14.5px}
-.ls-list li.hi{background:#FFF3EC}
-.ls-list li[aria-selected="true"]{font-weight:700}
-.ls-cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ls-cd{color:var(--grey);font-variant-numeric:tabular-nums}
-.ls-list li.ls-none{cursor:default;color:var(--mute);justify-content:center}
+/* Book a demo: two fields side by side, the message, the success screen */
+.ls-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.ls-opt{font-weight:500;color:var(--mute)}
+.ls-field.ls-area{display:block;height:96px;padding:12px 16px;resize:none;line-height:1.5}
+.ls-done{padding:14px 0 4px;text-align:center}
+.ls-done h3{padding:0 24px}
+.ls-done .tb1{margin-top:22px}
+.ls-tick{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#E7F6EE;color:#13814A}
 
 /* the rules */
 .ls-rules{margin-top:18px;padding:14px 18px 14px 36px;border-radius:18px;background:#FFF7F2;border:1px solid rgba(247,88,49,.12);
@@ -70,8 +58,9 @@
   .ls-card{padding:24px 18px 20px;border-radius:22px;max-height:calc(100svh - 20px)}
   .ls-card h3{font-size:27px}
   .ls-sub{font-size:14.5px}
+  .ls-two{grid-template-columns:1fr}
   .ls-rules{font-size:13.5px;padding:12px 14px 12px 32px}
   .ls-foot{flex-direction:column-reverse;align-items:stretch;text-align:center}
   .ls-foot .tb1{justify-content:center}
 }
-@media (prefers-reduced-motion:reduce){.ls-wrap,.ls-card,.ls-chev{transition:none}}
+@media (prefers-reduced-motion:reduce){.ls-wrap,.ls-card{transition:none}}

@@ -14,7 +14,13 @@ export const LEOGIX_HOME = "/";
 
 export { ASK_URL };
 
-/** "Log in" goes to the Leogix Sales app. */
-export const LOGIN_URL = process.env.NEXT_PUBLIC_SALES_LOGIN_URL ?? "https://crm.tsktechnologies.in/";
+/** "Log in" goes to the Leogix Sales app (opened in a new tab). */
+export const LOGIN_URL = process.env.NEXT_PUBLIC_SALES_LOGIN_URL ?? "https://sales.leogix.com/";
+
+/**
+ * Every demo button (Book a demo, Get started, the pricing plans, the Dock): opens the Book a demo popup on this page
+ * (components/sales/SalesContactHost.tsx catches the click). Opened in a new tab, the page opens with the popup.
+ */
+export const SALES_CONTACT_URL = `${BASE_PATH}?contact=sales`;
 
 export const SALES_API_URL = (process.env.NEXT_PUBLIC_SALES_API_URL ?? "http://localhost:4223/api").replace(/\/$/, "");

@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js";
-import CountryPicker, { countries, countryName } from "./CountryPicker";
+import CountryPicker, { countries, countryName } from "@/components/pickers/CountryPicker";
+import LanguagePicker from "@/components/pickers/LanguagePicker";
+import { DEFAULT_TALK_LANGUAGE, TALK_LANGUAGES, isTalkLanguage } from "@/lib/languages";
 import { fetchDemoStatus, type DemoStatus, type VisitorContact } from "@/lib/sales/liveCall";
 import "./talk-start.css";
 
 /**
- * The popup that Talk to Leo opens before a live call: the visitor's name and phone number (any country), and the
+ * The popup that Talk to Leo opens before a live call: the visitor's name, phone number (any country) and the language
+ * Leo should speak (one Sarvam Bulbul v4 speaks), and the
  * rules: the free talk time, when it comes back, and how to be heard clearly. Nothing starts until Start is tapped.
  * Loaded on first use (next/dynamic in Talk.tsx); its fields are kept in this browser for the next time.
  */
@@ -22,6 +25,8 @@ interface Saved {
   name: string;
   country: CountryCode;
   number: string;
+  /** a TALK_LANGUAGES code; missing in what older visits saved */
+  language: string;
 }
 
 function readSaved(): Saved | null {
@@ -29,7 +34,8 @@ function readSaved(): Saved | null {
     const v = JSON.parse(localStorage.getItem(STORE) ?? "null") as Partial<Saved> | null;
     if (!v || typeof v.name !== "string" || typeof v.number !== "string" || typeof v.country !== "string") return null;
     const country = countries().some((c) => c.code === v.country) ? (v.country as CountryCode) : "IN";
-    return { name: v.name, country, number: v.number };
+    const language = isTalkLanguage(v.language) ? v.language : DEFAULT_TALK_LANGUAGE;
+    return { name: v.name, country, number: v.number, language };
   } catch {
     return null;
   }
@@ -61,6 +67,7 @@ export default function TalkStart({ open, onClose, onStart }: TalkStartProps) {
   const [name, setName] = useState("");
   const [country, setCountry] = useState<CountryCode>("IN");
   const [number, setNumber] = useState("");
+  const [language, setLanguage] = useState(DEFAULT_TALK_LANGUAGE);
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
   /** undefined: still asking; null: the backend couldn't be reached. */
   const [status, setStatus] = useState<DemoStatus | null | undefined>(undefined);
@@ -79,6 +86,7 @@ export default function TalkStart({ open, onClose, onStart }: TalkStartProps) {
     setName(saved.name);
     setCountry(saved.country);
     setNumber(saved.number);
+    setLanguage(saved.language);
   }, []);
 
   // every opening: the rules and the time left now (a call in between used some)
@@ -99,7 +107,7 @@ export default function TalkStart({ open, onClose, onStart }: TalkStartProps) {
     const overflow = html.style.overflow;
     html.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      // the country list handles its own Esc (and marks it)
+      // the country and language lists handle their own Esc (and mark it)
       if (e.key === "Escape" && !e.defaultPrevented) closeRef.current();
     };
     document.addEventListener("keydown", onKey);
@@ -136,8 +144,8 @@ export default function TalkStart({ open, onClose, onStart }: TalkStartProps) {
     const used =
       phone.countryCallingCode === getCountryCallingCode(country) ? country : (phone.country ?? country);
     setCountry(used);
-    save({ name: cleanName, country: used, number });
-    onStart({ name: cleanName, phone: phone.number });
+    save({ name: cleanName, country: used, number, language });
+    onStart({ name: cleanName, phone: phone.number, language });
   };
 
   return createPortal(
@@ -154,7 +162,7 @@ export default function TalkStart({ open, onClose, onStart }: TalkStartProps) {
         <h3 id="ls-title">
           Talk to Leo, <span>live.</span>
         </h3>
-        <p className="ls-sub">Tell us who you are, and Leo will greet you by name.</p>
+        <p className="ls-sub">Tell us who you are, and Leo will greet you by name, in your language.</p>
 
         <form onSubmit={onSubmit} noValidate>
           <label className="ls-label" htmlFor="ls-name">
@@ -218,6 +226,18 @@ export default function TalkStart({ open, onClose, onStart }: TalkStartProps) {
               {errors.phone}
             </p>
           )}
+
+          <label className="ls-label" htmlFor="ls-lang">
+            Language
+          </label>
+          <LanguagePicker
+            id="ls-lang"
+            className="ls-field"
+            label="Language Leo speaks"
+            languages={TALK_LANGUAGES}
+            value={language}
+            onChange={setLanguage}
+          />
 
           <ol className="ls-rules" id="ls-rules">
             <li>

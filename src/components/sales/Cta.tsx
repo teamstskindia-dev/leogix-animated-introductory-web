@@ -1,4 +1,4 @@
-import { LOGIN_URL } from "@/lib/sales/site";
+import { LOGIN_URL, SALES_CONTACT_URL } from "@/lib/sales/site";
 
 /** Final call to action: Let Leo run your sales. */
 export default function Cta() {
@@ -12,7 +12,7 @@ export default function Cta() {
       <span className="mt" aria-hidden="true"><span>RI Mode</span><span>Manual</span></span>
       <h2>Let Leo run your sales.</h2>
       <p>From first lead to final sale, in any industry. Book a demo and see Leo work with your own leads.</p>
-      <div className="btns"><a className="b1" href="#demo">Book a demo <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" /></svg></a><a className="b2" href={LOGIN_URL}>Log in</a></div>
+      <div className="btns"><a className="b1" href={SALES_CONTACT_URL}>Book a demo <svg width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5" /></svg></a><a className="b2" href={LOGIN_URL} target="_blank" rel="noopener noreferrer">Log in</a></div>
     </section>
   );
 }

@@ -1,24 +1,38 @@
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4221/api").replace(/\/$/, "");
+import { TSK_API_URL, errorMessage } from "@/lib/tskApi";
+
+/**
+ * Contact us (components/ContactModal.tsx): POST <TSK backend>/api/v1/public/contact. The backend saves the request
+ * (the SaaS admin's "Contact Requests" page) and emails the team; its contract is the backend's docs/contact-requests.md.
+ */
+
+export type ContactProduct = "sales" | "ask" | "support" | "ecosystem";
+/** Where the popup was opened from: the homepage itself, or a Sales page demo button (/?contact=sales). */
+export type ContactSource = "homepage" | "sales_page";
 
 export type ContactPayload = {
   name: string;
   email: string;
+  /** With its country code, E.164 ("+919876543210"). */
+  phone: string;
   company?: string;
-  product?: string;
   message?: string;
+  product: ContactProduct;
+  /** Leogix Sales only (required there): the language they want support in, by its English name ("Tamil"). */
+  preferredLanguage?: string;
+  source: ContactSource;
   website?: string; // honeypot — must stay empty
 };
 
-export async function sendContact(payload: ContactPayload): Promise<{ ok: true; id: string }> {
-  const res = await fetch(`${API_URL}/contact`, {
+export async function sendContact(payload: ContactPayload): Promise<{ id: string | null }> {
+  const res = await fetch(`${TSK_API_URL}/api/v1/public/contact`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const data = await res.json().catch(() => ({}));
+  const body = (await res.json().catch(() => ({}))) as { data?: { id?: string | null } };
   if (!res.ok) {
-    const msg = Array.isArray(data?.message) ? data.message[0] : data?.message;
-    throw new Error(typeof msg === "string" ? msg : "Something went wrong. Please try again.");
+    if (res.status === 429) throw new Error("Too many messages from here. Please wait a minute and try again.");
+    throw new Error(errorMessage(body) ?? "Something went wrong. Please try again.");
   }
-  return data;
+  return { id: body.data?.id ?? null };
 }

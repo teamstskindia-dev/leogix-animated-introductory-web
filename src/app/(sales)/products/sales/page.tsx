@@ -11,6 +11,7 @@ import Pricing from "@/components/sales/Pricing";
 import Faq from "@/components/sales/Faq";
 import Cta from "@/components/sales/Cta";
 import Footer from "@/components/sales/Footer";
+import SalesContactHost from "@/components/sales/SalesContactHost";
 
 /** Leogix Sales at leogix.com/products/sales, with the same Dock navbar as the homepage. Sections in the original order. */
 export default function SalesPage() {
@@ -36,6 +37,8 @@ export default function SalesPage() {
       <Faq />
       <Cta />
       <Footer />
+      {/* the Book a demo popup: every demo button opens it here */}
+      <SalesContactHost />
     </>
   );
 }

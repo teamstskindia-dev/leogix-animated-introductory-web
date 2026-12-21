@@ -22,7 +22,7 @@ export function scrollToTarget(target: HTMLElement | number) {
   window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
 }
 
-/** Open the "Talk to us" dialog from anywhere. */
+/** Open the "Contact us" dialog (components/ContactModal.tsx) from anywhere on the homepage. */
 export const CONTACT_EVENT = "leogix:contact";
 export const openContact = (product?: string) =>
   window.dispatchEvent(new CustomEvent(CONTACT_EVENT, { detail: { product } }));

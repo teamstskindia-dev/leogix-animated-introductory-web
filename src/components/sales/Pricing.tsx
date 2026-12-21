@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { SALES_CONTACT_URL } from "@/lib/sales/site";
 
 /** Pricing: three plans with a Monthly / Yearly switch. */
 export default function Pricing() {
@@ -43,15 +44,15 @@ export default function Pricing() {
       <div className="plans">
         <article className="plan"><div className="nm">Starter</div><p className="ds">For small teams getting their first leads handled by Leo.</p>
           <div className="pr2"><b data-m="₹4,999" data-y="₹3,999">₹4,999</b><small>/ month</small></div><p className="yr" data-m="Billed monthly" data-y="₹47,988 billed yearly">Billed monthly</p>
-          <a className="cta2" href="#demo">Start with Starter</a>
+          <a className="cta2" href={SALES_CONTACT_URL}>Start with Starter</a>
           <ul><li>Up to 3 team members</li><li>1,000 RI credits a month</li><li>RI calling and WhatsApp</li><li>RI Mode and Manual</li><li>Lead management and forms</li><li>Call recordings and transcripts</li></ul></article>
         <article className="plan pop"><div className="nm">Growth <span className="bd">Most popular</span></div><p className="ds">For growing teams that want Leo running their whole pipeline.</p>
           <div className="pr2"><b data-m="₹12,999" data-y="₹10,399">₹12,999</b><small>/ month</small></div><p className="yr" data-m="Billed monthly" data-y="₹1,24,788 billed yearly">Billed monthly</p>
-          <a className="cta2" href="#demo">Start with Growth</a>
+          <a className="cta2" href={SALES_CONTACT_URL}>Start with Growth</a>
           <ul><li className="hd2">Everything in Starter, plus</li><li>Up to 10 team members</li><li>5,000 RI credits a month</li><li>Campaigns for whole lists</li><li>Call QA and coaching</li><li>Reports by team and source</li><li>Priority support</li></ul></article>
         <article className="plan"><div className="nm">Enterprise</div><p className="ds">For large sales teams with custom needs and volume.</p>
           <div className="pr2"><b data-m="Custom" data-y="Custom">Custom</b></div><p className="yr" data-m="Tailored to your team" data-y="Tailored to your team">Tailored to your team</p>
-          <a className="cta2" href="#demo">Talk to sales</a>
+          <a className="cta2" href={SALES_CONTACT_URL}>Talk to sales</a>
           <ul><li className="hd2">Everything in Growth, plus</li><li>Unlimited team members</li><li>Custom credit volume</li><li>Custom integrations</li><li>Dedicated success manager</li><li>Onboarding and training</li></ul></article>
       </div>
       <div className="credits"><span className="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 8v4M12 16h.01" /></svg></span><span><b>How credits work:</b> Leo uses credits for calls and WhatsApp messages. Your balance is always shown in the top bar, and you can top up anytime.</span></div>
