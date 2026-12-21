@@ -213,15 +213,38 @@ export default function Beliefs() {
 
     window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     window.addEventListener("keydown", onKey, { capture: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    const off = onScrollResize(onScroll);
+
+    // The touch listeners and the scroll work only while the section is within a screen of the viewport: a
+    // non-passive touchmove makes every swipe wait for the main thread before the page can scroll, so it must not
+    // sit on the window for the rest of the page. (A swipe can lock in only this close: see gesture().)
+    let near = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting === near) return;
+        near = e.isIntersecting;
+        if (near) {
+          window.addEventListener("touchstart", onTouchStart, { passive: true });
+          window.addEventListener("touchmove", onTouchMove, { passive: false });
+          onScroll();
+        } else {
+          window.removeEventListener("touchstart", onTouchStart);
+          window.removeEventListener("touchmove", onTouchMove);
+          engaged = false; // left by other means (a nav link): nothing to lock any more
+        }
+      },
+      { rootMargin: "100% 0px" },
+    );
+    io.observe(stage);
+    const off = onScrollResize(() => {
+      if (near) onScroll();
+    });
     return () => {
       window.removeEventListener("wheel", onWheel, { capture: true });
       window.removeEventListener("keydown", onKey, { capture: true });
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
       removeEventListener("resize", pinTop);
+      io.disconnect();
       off();
     };
   }, []);

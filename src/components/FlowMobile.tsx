@@ -34,24 +34,39 @@ export default function FlowMobile() {
     const list = listRef.current;
     const track = trackRef.current;
     if (!list || !track) return;
-    const lines = Array.from(track.querySelectorAll<HTMLElement>(".mline, .mline-glow"));
+    const win = track.querySelector<HTMLElement>(".mline-win")!;
+    const inner = track.querySelector<HTMLElement>(".mline-in")!;
     const head = track.querySelector<HTMLElement>(".mhead-ring")!;
     const items = Array.from(list.querySelectorAll<HTMLElement>(".mitem"));
     const more = list.querySelector<HTMLElement>(".mmore")!;
     const reduce = prefersReducedMotion();
+
+    // The layout, measured only when it changes: reading it every frame, right after the writes in render(), would
+    // force a layout each frame. len 0: this layout is hidden (desktop).
+    let len = 0;
+    let trackTop = 0;
+    let nodeAt: number[] = []; // where the tip lights each item up, in list coordinates
+    const measure = () => {
+      len = track.offsetHeight;
+      trackTop = track.offsetTop;
+      nodeAt = items.map((it) => it.offsetTop + NODE_C - 6);
+    };
 
     let target = 0;
     let cur = -1;
     let raf = 0;
 
     const render = (f: number) => {
-      const len = track.offsetHeight;
-      lines.forEach((l) => (l.style.clipPath = `inset(0 0 ${(1 - f) * 100}% 0)`));
+      // the line shows through a window that slides down over it: the window moves up by the hidden length and the
+      // line inside moves back down by as much, so it stays put (transforms only: nothing is repainted)
+      const hidden = (1 - f) * len;
+      win.style.transform = `translateY(${-hidden}px)`;
+      inner.style.transform = `translateY(${hidden}px)`;
       head.style.transform = `translateY(${f * len - 8.5}px)`;
       head.style.setProperty("--c", lineColor(f));
       head.style.opacity = f > 0.002 && f < 0.998 ? "1" : "0";
-      const tip = track.offsetTop + f * len; // in list coordinates
-      items.forEach((it) => it.classList.toggle("off", tip < it.offsetTop + NODE_C - 6));
+      const tip = trackTop + f * len;
+      items.forEach((it, i) => it.classList.toggle("off", tip < nodeAt[i]));
       more.classList.toggle("off", f < 0.995);
     };
 
@@ -63,7 +78,7 @@ export default function FlowMobile() {
     };
 
     const upd = () => {
-      if (!list.offsetParent) return; // desktop: this layout is hidden
+      if (!len) return; // desktop: this layout is hidden
       const r = track.getBoundingClientRect();
       target = reduce ? 1 : clamp((innerHeight * TIP - r.top) / Math.max(1, r.height));
       if (cur < 0 || reduce) {
@@ -72,9 +87,18 @@ export default function FlowMobile() {
       } else if (!raf) raf = requestAnimationFrame(tick);
     };
 
+    measure();
+    // re-measure when the list changes size (fonts loading, rotating, switching between the phone and desktop layouts)
+    const ro = new ResizeObserver(() => {
+      measure();
+      if (cur >= 0) render(cur);
+      upd();
+    });
+    ro.observe(list);
     const off = onScrollResize(upd);
     return () => {
       off();
+      ro.disconnect();
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -97,8 +121,12 @@ export default function FlowMobile() {
         {/* the line: faint dotted path, glow and gradient line drawn by scroll, ring at the tip */}
         <div ref={trackRef} className="absolute top-[34px] bottom-[8px] left-0 w-[68px]" aria-hidden>
           <div className="mline-ghost inset-y-0" />
-          <div className="mline-glow inset-y-0" />
-          <div className="mline inset-y-0" />
+          <div className="mline-win">
+            <div className="mline-in">
+              <div className="mline-glow inset-y-0" />
+              <div className="mline inset-y-0" />
+            </div>
+          </div>
           <div className="mhead-ring" />
         </div>
 

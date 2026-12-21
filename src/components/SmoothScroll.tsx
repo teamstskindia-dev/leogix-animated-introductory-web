@@ -3,17 +3,20 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
 import { scrollToTarget, setLenis } from "@/lib/smooth";
-import { prefersReducedMotion } from "@/lib/utils";
+import { isTouchDevice, prefersReducedMotion } from "@/lib/utils";
 
 /**
  * Inertial smooth scrolling (Lenis) for the whole page, plus smooth
- * in-page navigation for every `href="#..."` link.
+ * in-page navigation for every `href="#..."` link. Not on touch screens: Lenis
+ * leaves touch scrolling native anyway, and its non-passive touch listeners on
+ * the window would make every swipe wait for the main thread before it starts.
+ * There, links and Beliefs' steps glide with the browser's own smooth scrolling.
  */
 export default function SmoothScroll() {
   useEffect(() => {
     let lenis: Lenis | null = null;
     let raf = 0;
-    if (!prefersReducedMotion()) {
+    if (!prefersReducedMotion() && !isTouchDevice()) {
       lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, smoothWheel: true });
       setLenis(lenis);
       const loop = (t: number) => {

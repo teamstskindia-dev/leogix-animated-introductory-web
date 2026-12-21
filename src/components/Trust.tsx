@@ -15,9 +15,10 @@ export default function Trust() {
     if (!grid || !st) return;
     const tiles = Array.from(grid.querySelectorAll<HTMLElement>(".tt"));
     const reduce = prefersReducedMotion();
+    const phone = matchMedia("(max-width: 767px)");
     return onScrollResize(() => {
       if (reduce) return tiles.forEach((t) => t.classList.remove("pre"));
-      if (matchMedia("(max-width: 767px)").matches) {
+      if (phone.matches) {
         // phones: tiles are stacked, so each one rises in as it reaches the screen
         tiles.forEach((t) => t.classList.toggle("pre", t.getBoundingClientRect().top > innerHeight * 0.92));
         return;

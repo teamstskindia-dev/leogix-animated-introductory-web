@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
-import { prefersReducedMotion } from "./utils";
+import { isTouchDevice, prefersReducedMotion } from "./utils";
 
 type Renderer = { resize: () => void; draw: (t: number) => void };
 
+/** Touch screens (phones, tablets) redraw at most this often: the waves move slowly, and the main thread keeps room
+ *  for scrolling. */
+const TOUCH_FPS = 30;
+
+/** What the canvases' on-screen size depends on: the page's width (every artboard scales with it) and the pixel ratio. */
+const sizeKey = () => `${document.documentElement.clientWidth}x${window.devicePixelRatio}`;
+
 /**
  * Drive an animated canvas: sized to the screen, redrawn every frame while
- * on screen, paused while off screen, and drawn once when motion is reduced.
+ * on screen (about 30 times a second on touch screens), paused while off
+ * screen, and drawn once when motion is reduced.
  */
 export function useCanvasLoop(
   ref: RefObject<HTMLCanvasElement | null>,
@@ -23,9 +31,15 @@ export function useCanvasLoop(
     let raf = 0;
     let visible = true;
     let covered = false;
+    // the shortest time between two draws (a few ms early is fine: frames don't land exactly on time)
+    const gap = isTouchDevice() ? 1000 / TOUCH_FPS - 4 : 0;
+    let drawn = -Infinity;
 
     const frame = (ts: number) => {
-      r.draw(reduce ? 0 : ts / 1000);
+      if (reduce || ts - drawn >= gap) {
+        drawn = ts;
+        r.draw(reduce ? 0 : ts / 1000);
+      }
       raf = !reduce && visible && !covered ? requestAnimationFrame(frame) : 0;
     };
     const restart = () => {
@@ -36,12 +50,17 @@ export function useCanvasLoop(
     r.resize();
     restart();
 
-    // re-fit the backing store when the on-screen size changes
+    // re-fit the backing store when the on-screen size changes. Phones fire resize whenever the address bar shows
+    // or hides, which changes only the height: re-fitting then would reallocate the canvases for nothing.
+    let size = sizeKey();
     let pending = 0;
     const onResize = () => {
+      if (sizeKey() === size) return;
+      size = sizeKey();
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
-        r.resize();
+        r.resize(); // clears the canvas: draw again on the next frame
+        drawn = -Infinity;
         if (!raf) restart();
       });
     };
