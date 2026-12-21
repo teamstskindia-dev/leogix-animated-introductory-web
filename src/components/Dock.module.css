@@ -32,6 +32,9 @@
   left: 50%;
   z-index: 60;
   transform: translateX(-50%);
+  /* left: 50% only leaves it half the screen to size into, and the logo's max-width: 100% doesn't count there, so
+     on phones it came out a logo too narrow and its overflow: hidden items clipped the button's round end */
+  width: max-content;
   display: flex;
   align-items: center;
   gap: 2px;

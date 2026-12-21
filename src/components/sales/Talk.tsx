@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { SAMPLE_CALLS } from "@/lib/sales/content";
 import { prefersReducedMotion } from "@/lib/sales/leoDemo";
-import { startLiveCall, type LiveCall } from "@/lib/sales/liveCall";
+import { startLiveCall, type LiveCall, type VisitorContact } from "@/lib/sales/liveCall";
 import { playAlone } from "@/lib/sales/useClip";
+
+/** The start popup (name, phone, the rules) with its flags and phone data: loaded the first time it is needed. */
+const loadTalkStart = () => import("./TalkStart");
+const TalkStart = dynamic(loadTalkStart, { ssr: false });
 
 /** 245 → "4:05". */
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -19,9 +24,45 @@ const PAUSE_ICON = <svg className="ps" width="16" height="16" viewBox="0 0 14 14
 
 /**
  * Talk to Leo: sample calls (about 30 seconds of real calls with Leo, captioned line by line as they play), and a
- * live call with Leo himself through the voice backend's public demo (src/lib/sales/liveCall.ts).
+ * live call with Leo himself through the voice backend's public demo (src/lib/sales/liveCall.ts). The Talk to Leo
+ * button first opens the start popup (TalkStart.tsx); the call starts only from its Start button.
  */
 export default function Talk() {
+  /** The start popup: open now, and loaded at all (it stays mounted once it has been opened). */
+  const [ask, setAsk] = useState(false);
+  const [asked, setAsked] = useState(false);
+  /** Starts the live call: set by the effect below, called from the popup's Start tap. */
+  const startRef = useRef<((contact: VisitorContact) => void) | null>(null);
+
+  const closeAsk = useCallback(() => {
+    setAsk(false);
+    document.getElementById("tLive")?.focus({ preventScroll: true });
+  }, []);
+  const startFromAsk = useCallback((contact: VisitorContact) => {
+    setAsk(false);
+    startRef.current?.(contact);
+  }, []);
+  /** Opens the start popup unless a call is on: set by the effect below. */
+  const openRef = useRef<(() => void) | null>(null);
+
+  /** The floating Try now button: scrolls to the stage, then opens the start popup once the page has got there. */
+  const tryNow = useCallback(() => {
+    const stage = document.querySelector<HTMLElement>("#talk .stagec");
+    if (!stage) return;
+    const r = stage.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= innerHeight) return openRef.current?.();
+    let done = false;
+    const open = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("scrollend", open);
+      openRef.current?.();
+    };
+    window.addEventListener("scrollend", open);
+    window.setTimeout(open, 1200); // no scrollend (Safari)
+    stage.scrollIntoView({ block: "center" });
+  }, []);
+
   useEffect(() => {
     const $ = (id: string) => document.getElementById(id)!;
     const sec = $("talk");
@@ -164,11 +205,21 @@ export default function Talk() {
       call.handle.end();
     }
 
+    /** Talk to Leo: ends the call in progress, or opens the start popup (the call starts from its Start tap). */
     const onLive = () => {
       if (call) {
         endLive(false);
         return;
       }
+      stop();
+      setAsked(true);
+      setAsk(true);
+    };
+    // the popup's code is fetched as soon as the visitor heads for the button
+    const preload = () => void loadTalkStart();
+
+    startRef.current = (contact: VisitorContact) => {
+      if (call) return;
       stop();
       let name = "Leo";
       const me: { handle: LiveCall; quiet: boolean } = { handle: null as unknown as LiveCall, quiet: false };
@@ -177,7 +228,7 @@ export default function Talk() {
       liveLook(true);
       who.textContent = "Leo · Live";
       note.textContent = "";
-      me.handle = startLiveCall({
+      me.handle = startLiveCall(contact, {
         onPhase: (phase) => {
           if (!mine()) return;
           if (phase === "mic") {
@@ -239,7 +290,12 @@ export default function Talk() {
         },
       });
     };
+    openRef.current = () => {
+      if (!call) onLive();
+    };
     live.addEventListener("click", onLive);
+    live.addEventListener("pointerenter", preload, { once: true });
+    live.addEventListener("focus", preload, { once: true });
 
     return () => {
       endLive(true);
@@ -251,6 +307,10 @@ export default function Talk() {
       audio.load();
       btns.forEach((b, i) => b.removeEventListener("click", onClicks[i]));
       live.removeEventListener("click", onLive);
+      live.removeEventListener("pointerenter", preload);
+      live.removeEventListener("focus", preload);
+      startRef.current = null;
+      openRef.current = null;
     };
   }, []);
 
@@ -265,6 +325,7 @@ export default function Talk() {
           <div className="tbtns"><button type="button" className="tb1" id="tLive"><span className="dot"></span><span id="tLiveTx">Talk to Leo</span></button></div>
           <p className="tnote" id="tNote"></p>
           <p className="ttip" id="tTip" hidden>For the clearest call, use headphones, or speak a little louder.</p>
+          {asked && <TalkStart open={ask} onClose={closeAsk} onStart={startFromAsk} />}
         </div>
         <div className="demos" role="group" aria-label="Sample calls">
           {SAMPLE_CALLS.map((c, i) => (
@@ -277,6 +338,9 @@ export default function Talk() {
           ))}
         </div>
       </div>
+      <button type="button" className="trynow" onClick={tryNow} onPointerEnter={() => void loadTalkStart()}>
+        <span className="tn-orb" aria-hidden="true"></span>Try now
+      </button>
     </section>
   );
 }
