@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { FLOW_STOPS } from "@/lib/content";
 import { GRADIENT } from "@/lib/palette";
 import { clamp, cn, onScrollResize, prefersReducedMotion } from "@/lib/utils";
+import { FLOW_HOLD, flowPin } from "@/lib/flowPin";
 
 /** Screen height (fraction) where the line's tip rides while you scroll. */
 const TIP = 0.62;
@@ -40,6 +41,11 @@ export default function FlowMobile() {
     const items = Array.from(list.querySelectorAll<HTMLElement>(".mitem"));
     const more = list.querySelector<HTMLElement>(".mmore")!;
     const reduce = prefersReducedMotion();
+    // the stage pins while Stats slides over it: the line goes on drawing as if it had kept scrolling, and the pin
+    // lasts until the line has reached its end ("More coming…"), then a little more (lib/flowPin.ts)
+    const stage = track.closest<HTMLElement>(".stage")!;
+    const pin = flowPin(stage);
+    let toTrack = 0; // the track's top below the stage's top, on screen (px)
 
     // The layout, measured only when it changes: reading it every frame, right after the writes in render(), would
     // force a layout each frame. len 0: this layout is hidden (desktop).
@@ -50,6 +56,10 @@ export default function FlowMobile() {
       len = track.offsetHeight;
       trackTop = track.offsetTop;
       nodeAt = items.map((it) => it.offsetTop + NODE_C - 6);
+      if (!len) return;
+      const t = track.getBoundingClientRect();
+      toTrack = t.top - stage.getBoundingClientRect().top;
+      pin.setHold(toTrack + t.height, TIP, reduce, FLOW_HOLD.phone);
     };
 
     let target = 0;
@@ -80,7 +90,7 @@ export default function FlowMobile() {
     const upd = () => {
       if (!len) return; // desktop: this layout is hidden
       const r = track.getBoundingClientRect();
-      target = reduce ? 1 : clamp((innerHeight * TIP - r.top) / Math.max(1, r.height));
+      target = reduce ? 1 : clamp((innerHeight * TIP - (pin.unpinnedTop() + toTrack)) / Math.max(1, r.height));
       if (cur < 0 || reduce) {
         cur = target;
         render(cur);

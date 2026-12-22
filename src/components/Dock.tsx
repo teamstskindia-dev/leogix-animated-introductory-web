@@ -5,7 +5,7 @@ import { Chevron } from "./icons";
 import { LOGO, PRODUCTS } from "@/lib/content";
 import { DOCK, PHONE_QUERY, type DockPosition, type DockVariant } from "@/lib/nav";
 import { ARTBOARD, cn, onScrollResize, prefersReducedMotion } from "@/lib/utils";
-import { heroPinPhases } from "@/lib/heroPin";
+import { HANDOFF_EVENT, heroPinPhases } from "@/lib/heroPin";
 import s from "./Dock.module.css";
 
 /** Where each page's hero ends and where its closing CTA card is: the Dock turns solid past the one, hides at the other. */
@@ -151,8 +151,10 @@ export default function Dock({ variant }: { variant: DockVariant }) {
     document.addEventListener("click", onDocClick);
     document.addEventListener("keydown", onKey);
     const off = onScrollResize(upd);
+    addEventListener(HANDOFF_EVENT, upd); // the home hero's hand-off plays without any scrolling
     return () => {
       off();
+      removeEventListener(HANDOFF_EVENT, upd);
       document.removeEventListener("click", onDocClick);
       document.removeEventListener("keydown", onKey);
     };

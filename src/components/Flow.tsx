@@ -6,6 +6,7 @@ import FlowMobile from "./FlowMobile";
 import { FLOW_STOPS } from "@/lib/content";
 import { clamp, cn, onScrollResize, prefersReducedMotion } from "@/lib/utils";
 import { Icons } from "./icons";
+import { FLOW_HOLD, flowPin } from "@/lib/flowPin";
 
 const HIDDEN = 1e5; // dash length that hides a path until it is measured
 
@@ -56,6 +57,8 @@ const MORE_C = "var(--g5)";
 
 const CORE = FLOW_STOPS[0];
 const PRODUCTS = FLOW_STOPS.slice(1);
+/** The lowest hook: the tree is fully drawn once the tips reach it. */
+const END_Y = Math.max(...BRANCHES.map((b) => b.hy));
 
 export default function Flow() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -91,6 +94,16 @@ export default function Flow() {
     let target = 0;
     let cur = -1;
     let raf = 0;
+
+    // the stage pins while Stats slides over it: the drawing reads where its top would be had it kept scrolling, and
+    // the pin lasts until the tips have reached the lowest hook, then a little more (lib/flowPin.ts)
+    const pin = flowPin(stage);
+    let sizedW = 0;
+    const size = () => {
+      if (!root.offsetParent) return; // phones: FlowMobile sets it
+      sizedW = innerWidth;
+      pin.setHold(END_Y * (stage.getBoundingClientRect().width / 1440), TIP, reduce, FLOW_HOLD.desktop);
+    };
 
     // y = artboard height the tip line has reached. Trunk fills 300→430, each
     // pipe fills 430→its hook, all four together (loops included, linearly).
@@ -128,10 +141,10 @@ export default function Flow() {
       if (wasHidden) {
         wasHidden = false;
         centre(); // widths were unmeasurable while hidden
-      }
-      const r = stage.getBoundingClientRect();
-      const k = r.width / 1440;
-      target = reduce ? 2000 : (innerHeight * TIP - r.top) / k;
+        size();
+      } else if (innerWidth !== sizedW) size(); // not for height alone (a phone's address bar), so it doesn't jump
+      const k = stage.getBoundingClientRect().width / 1440;
+      target = reduce ? 2000 : (innerHeight * TIP - pin.unpinnedTop()) / k;
       if (cur < 0 || reduce) {
         cur = target;
         render(cur);
@@ -139,10 +152,12 @@ export default function Flow() {
     };
 
     centre();
+    size();
     let alive = true;
     document.fonts?.ready.then(() => {
       if (!alive) return;
       centre();
+      size();
       upd();
     });
     const off = onScrollResize(upd);
