@@ -116,10 +116,16 @@
   .hero-pin .about-art {
     background: transparent;
   }
+  /* on the hero (and while the hand-off plays) a touch on it doesn't scroll the page: HeroPin plays the hand-off
+     instead. Set by the browser when the touch starts, so iOS can't fling the page on, hero and all */
+  .hero-pin.hold {
+    touch-action: none;
+  }
+  /* the white the hero fades out into, over its waves (which are over its copy and logo) */
   .hero-veil {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: 7;
     opacity: 0;
     pointer-events: none;
     background: linear-gradient(180deg, var(--bgT), #fff);

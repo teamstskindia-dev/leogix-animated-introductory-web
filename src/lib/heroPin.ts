@@ -10,8 +10,9 @@ import { clamp } from "./utils";
  */
 export type PinPhases = { rise: number; fade: number; read: number; stack: number };
 
-/** The rise's share of the hand-off (the rest is the fade). */
-const RISE_SHARE = 6 / 13;
+/** The rise's share of the hand-off (the rest is the fade): the waves come up one after another, unhurried, so it
+ *  takes a while (with HeroPin's 2.6 s: 1.8 s up, 0.8 s fading). */
+const RISE_SHARE = 9 / 13;
 
 /** Every hand-off's progress, 0 (the hero) → 1 (About in its place), as HeroPin plays it. */
 const handoffs = new WeakMap<Element, number>();

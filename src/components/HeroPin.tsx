@@ -5,8 +5,9 @@ import { heroPinPhases, poseWaves, setHandoff, smooth } from "@/lib/heroPin";
 import { getLenis } from "@/lib/smooth";
 import { clamp, isTouchDevice, onScrollResize, prefersReducedMotion } from "@/lib/utils";
 
-/** How long the hand-off plays (ms), eased in and out: the same for everyone, however they scroll. */
-const HANDOFF_MS = 1700;
+/** How long the hand-off plays (ms), the same for everyone, however they scroll: steady in time, each part of it
+ *  (every wave, the fade, About) eased in and out on its own. */
+const HANDOFF_MS = 2600;
 /** The page counts as at its top within this many px. */
 const EDGE = 2;
 /** A swipe this long (px) on the hero (or, back at the top, on About) plays the hand-off. */
@@ -45,16 +46,18 @@ export default function HeroPin({ children }: { children: ReactNode }) {
       if (key === last) return;
       last = key;
 
-      // 1 · waves surge up from the bottom until they cover the whole hero; the copy fades where it stands
-      const r = smooth(rise);
-      copy.style.opacity = r ? String(1 - Math.min(1, r * 1.25)) : "";
+      // 1 · waves (above the copy and logo) surge up from the bottom one by one, back to front, until they cover the
+      // whole hero (lib/ribbon.ts's layerRise); the copy and logo stay put under them, and go only as the last, front
+      // one comes over them, so nothing shows through as the waves dissolve
+      const under = 1 - smooth(clamp((rise - 0.6) / 0.35));
+      copy.style.opacity = under < 1 ? String(under) : "";
+      bar.style.opacity = under < 1 ? String(under) : "";
+      bar.style.pointerEvents = under < 0.5 ? "none" : "";
 
-      // 2 · waves dissolve into a soft light wash…
+      // 2 · the hero fades out: a soft light wash comes over the waves…
       const out = smooth(clamp(fade / 0.6));
-      poseWaves(cv, r, 1 - out);
+      poseWaves(cv, rise, 1 - out);
       veil.style.opacity = String(smooth(clamp(fade / 0.7)));
-      bar.style.opacity = out ? String(1 - out) : "";
-      bar.style.pointerEvents = out > 0.5 ? "none" : "";
 
       // …and About appears in their place, like it was always there
       const a = smooth(clamp((fade - 0.35) / 0.65));
@@ -90,7 +93,10 @@ export default function HeroPin({ children }: { children: ReactNode }) {
  * scrolling down off the hero plays it forward, and scrolling up at the top of the page (or coming back up to it)
  * plays it back. The page itself doesn't move meanwhile (nothing is scrolled from script: iOS Safari doesn't keep a
  * pinned section in place when a page scrolls that way), and no wheel, key or swipe can stop or push it until it's
- * done. `update` poses everything for the current progress. Returns the cleanup.
+ * done. Touch scrolling is held off by CSS (`.hero-pin.hold`: touch-action none, set while on the hero or playing),
+ * which the browser applies when a touch starts: blocking it from script misses on iOS when the first move isn't
+ * cancelled, and the page then flings on, hero and all. `update` poses everything for the current progress.
+ * Returns the cleanup.
  */
 function handoff(wrap: HTMLElement, update: () => void) {
   const reduce = prefersReducedMotion();
@@ -102,34 +108,41 @@ function handoff(wrap: HTMLElement, update: () => void) {
   let lastS = scrolled();
   let tail = false; // still swallowing the wheel gesture that played it
   let lastWheel = 0;
-  let touching = false;
-  let held = false; // the touch that played it: kept from scrolling until it lifts
   let ty = 0;
+  let fresh = false; // a touch that hasn't played it yet
 
+  // touches on the hero don't scroll the page while it is there or playing (globals.css)
+  const hold = () => wrap.classList.toggle("hold", goal === 0 || playing);
   const set = (v: number) => {
     p = v;
     setHandoff(wrap, v);
     update();
   };
   set(p);
+  hold();
 
   const play = (to: number) => {
     goal = to;
     tail = true;
-    held = touching;
+    fresh = false;
     getLenis()?.scrollTo(window.scrollY, { immediate: true, force: true }); // stop a smooth wheel scroll under way
-    if (reduce) return set(to);
+    if (reduce) {
+      set(to);
+      return hold();
+    }
     playing = true;
+    hold();
     const from = p;
     const t0 = performance.now();
     const frame = (now: number) => {
       const t = clamp((now - t0) / HANDOFF_MS); // (a frame's time can be a little before t0)
-      set(from + (to - from) * smooth(t));
+      set(from + (to - from) * t);
       if (t < 1) {
         raf = requestAnimationFrame(frame);
         return;
       }
       playing = false;
+      hold();
       if (goal === 0 && scrolled() > EDGE) play(1); // the page moved on meanwhile (a link)
     };
     raf = requestAnimationFrame(frame);
@@ -180,55 +193,29 @@ function handoff(wrap: HTMLElement, update: () => void) {
   };
 
   const onTouchStart = (e: TouchEvent) => {
-    touching = true;
-    held = playing;
     ty = e.touches[0].clientY;
+    fresh = true;
   };
-  const onTouchEnd = (e: TouchEvent) => {
-    if (e.touches.length) return;
-    touching = false;
-    held = false;
-  };
+  // at the top, a swipe up on the hero (or down on About) SWIPE_PX long plays it, once per touch
   const onTouchMove = (e: TouchEvent) => {
-    const hold = () => e.cancelable && e.preventDefault();
-    if (playing || held) return hold();
-    if (elsewhere(e.target) || scrolled() > EDGE) return; // below the top the page scrolls as ever
+    if (!fresh || playing || elsewhere(e.target) || scrolled() > EDGE) return;
     const dy = ty - e.touches[0].clientY; // > 0: towards scrolling down
-    // at the top: a swipe up on the hero, or down on About, is held still from its first move (so the page never
-    // starts scrolling under it) and plays the hand-off once it is SWIPE_PX long
-    const want = goal === 0 ? dy > 0 : dy < 0;
-    if (!want) return; // pulling the hero down, or scrolling on into About
-    hold();
-    if (Math.abs(dy) >= SWIPE_PX) play(1 - goal);
+    if (goal === 0 ? dy >= SWIPE_PX : -dy >= SWIPE_PX) play(1 - goal);
   };
 
   addEventListener("scroll", onScroll, { passive: true });
   addEventListener("wheel", onWheel, { passive: false, capture: true });
   addEventListener("keydown", onKey, { capture: true });
   addEventListener("touchstart", onTouchStart, { passive: true });
-  addEventListener("touchend", onTouchEnd, { passive: true });
-  addEventListener("touchcancel", onTouchEnd, { passive: true });
-
-  // the non-passive touchmove only while the hand-off is on screen: elsewhere every swipe would wait for the main
-  // thread before the page could scroll
-  let near = false;
-  const io = new IntersectionObserver(([e]) => {
-    if (e.isIntersecting === near) return;
-    near = e.isIntersecting;
-    if (near) addEventListener("touchmove", onTouchMove, { passive: false });
-    else removeEventListener("touchmove", onTouchMove);
-  });
-  io.observe(wrap);
+  addEventListener("touchmove", onTouchMove, { passive: true });
 
   return () => {
     cancelAnimationFrame(raf);
-    io.disconnect();
+    wrap.classList.remove("hold");
     removeEventListener("scroll", onScroll);
     removeEventListener("wheel", onWheel, { capture: true });
     removeEventListener("keydown", onKey, { capture: true });
     removeEventListener("touchstart", onTouchStart);
-    removeEventListener("touchend", onTouchEnd);
-    removeEventListener("touchcancel", onTouchEnd);
     removeEventListener("touchmove", onTouchMove);
   };
 }

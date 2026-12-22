@@ -67,15 +67,18 @@ export function useCanvasLoop(
     // re-fit the backing store when the on-screen size changes (sizeKey)
     let size = sizeKey();
     let pending = 0;
-    const onResize = () => {
-      if (sizeKey() === size) return;
-      size = sizeKey();
+    const refit = () => {
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
         r.resize(); // clears the canvas: draw again on the next frame
         drawn = -Infinity;
         if (!raf) restart();
       });
+    };
+    const onResize = () => {
+      if (sizeKey() === size) return;
+      size = sizeKey();
+      refit();
     };
     window.addEventListener("resize", onResize);
 

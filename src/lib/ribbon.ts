@@ -14,12 +14,32 @@ type Layer = { base: number; amp: number; f: number; k1: number; k2: number; ph:
  *  every ribbon repeats every 12 s. */
 export const LAYERS: Layer[] = [
   // `down`: how much smaller the blur buffer is — softer layers can be blurred at lower resolution
-  { base: 0.4, amp: 150, f: 1.2, k1: 1, k2: 1, ph: 0, a: 0.3, blur: 28, down: 4 },
-  { base: 0.47, amp: 120, f: 1.7, k1: -1, k2: -1, ph: 2, a: 0.4, blur: 14, down: 4 },
-  { base: 0.55, amp: 100, f: 1.1, k1: 2, k2: 1, ph: 4, a: 0.55, blur: 6, down: 2 },
-  { base: 0.62, amp: 80, f: 2.1, k1: -1, k2: -2, ph: 1, a: 0.75, blur: 2, down: 2 },
-  { base: 0.7, amp: 55, f: 1.5, k1: 1, k2: 1, ph: 3, a: 0.95, blur: 0, down: 1 },
+  { base: 0.4, amp: 185, f: 1.65, k1: 1, k2: 1, ph: 0, a: 0.3, blur: 28, down: 4 },
+  { base: 0.47, amp: 150, f: 2.35, k1: -1, k2: -1, ph: 2, a: 0.4, blur: 14, down: 4 },
+  { base: 0.55, amp: 125, f: 1.55, k1: 2, k2: 1, ph: 4, a: 0.55, blur: 6, down: 2 },
+  { base: 0.62, amp: 100, f: 2.9, k1: -1, k2: -2, ph: 1, a: 0.75, blur: 2, down: 2 },
+  { base: 0.7, amp: 70, f: 2.05, k1: 1, k2: 1, ph: 3, a: 0.95, blur: 0, down: 1 },
 ];
+
+/** The highest any ribbon (with its blur) ever reaches, in logical px from the top: above it there's nothing. */
+export const CREST_TOP = Math.min(...LAYERS.map((L) => H * L.base - 1.35 * L.amp - 4 * L.blur)) - 8;
+
+/** Of HeroPin's rise, the share each ribbon takes to come up: they don't go all at once but one after another, back
+ *  to front, each well into its way before the next sets off, like the cars of a train pulling out (the front one,
+ *  which covers the rest, last). */
+const RISE_EACH = 0.6;
+/** Each ribbon's own curve: off without a jolt, quickly up to speed, then a long ease-out as it settles (smoothstep
+ *  of an ease-out). */
+const glide = (p: number) => {
+  const g = 1 - (1 - p) * (1 - p);
+  return g * g * (3 - 2 * g);
+};
+/** How far ribbon `i` (of LAYERS, back to front) has come up, 0 → 1, at the hand-off's `rise`. */
+export const layerRise = (i: number, rise: number) =>
+  glide(clamp((rise - (i * (1 - RISE_EACH)) / (LAYERS.length - 1)) / RISE_EACH));
+
+/** How tall (artboard px) the waves are at rest, worked out by their user (HeroRibbon); else their CSS height. */
+export type WaveHeight = (cv: HTMLCanvasElement) => number;
 
 const yAt = (L: Layer, x: number, t: number) => {
   const u = (x / W) * Math.PI * 2;
@@ -78,9 +98,9 @@ export function fillScale(cv: HTMLCanvasElement) {
   return art && cv.offsetHeight ? (art.offsetHeight / cv.offsetHeight) * 1.04 : 1;
 }
 
-/** The waves' pose as HeroPin's hand-off plays: `rise` 0 → 1 brings them up from the bottom until they cover the hero
- *  (the WebGL drawing lifts them past its top; this 2D one only stretches them to its height), `alpha` fades them
- *  out. */
+/** The waves' pose as HeroPin's hand-off plays: `rise` 0 → 1 (steady in time: each drawing eases it its own way)
+ *  brings them up from the bottom until they cover the hero (the WebGL drawing lifts them one by one, past its top,
+ *  layerRise; this 2D one only stretches them all to its height), `alpha` fades them out. */
 export type WavePose = (rise: number, alpha: number) => void;
 
 /**
@@ -88,7 +108,7 @@ export type WavePose = (rise: number, alpha: number) => void;
  * CPU, so on phones it is redrawn only while the page rests (lib/useCanvasLoop.ts); HeroPin's rise stretches the
  * canvas with CSS.
  */
-export function createRibbon(cv: HTMLCanvasElement) {
+export function createRibbon(cv: HTMLCanvasElement, waveHeight?: WaveHeight) {
   const c = cv.getContext("2d")!;
   const bufs = LAYERS.map((L) => (L.blur ? new BlurBuffer(L.down) : null));
   let sx = 1; // backing px per logical px across…
@@ -96,6 +116,7 @@ export function createRibbon(cv: HTMLCanvasElement) {
 
   /** Match the backing store to on-screen pixels (call on mount and resize). */
   const resize = () => {
+    if (waveHeight) cv.style.height = `${waveHeight(cv)}px`;
     sx = backingScale(cv, W);
     sy = sx * (isTouchDevice() ? clamp(fillScale(cv), 1, 2.5) : 1);
     cv.width = Math.round(W * sx);
@@ -131,7 +152,7 @@ export function createRibbon(cv: HTMLCanvasElement) {
   };
 
   const pose: WavePose = (rise, alpha) => {
-    cv.style.transform = rise ? `scaleY(${1 + rise * (fillScale(cv) - 1)})` : "";
+    cv.style.transform = rise ? `scaleY(${1 + glide(rise) * (fillScale(cv) - 1)})` : "";
     cv.style.opacity = alpha < 1 ? String(alpha) : "";
     hidden = alpha <= 0;
   };

@@ -1,5 +1,5 @@
 import { GRADIENT } from "./palette";
-import { LAYERS, RIBBON_H, RIBBON_W, type WavePose } from "./ribbon";
+import { LAYERS, RIBBON_H, RIBBON_W, layerRise, type WaveHeight, type WavePose } from "./ribbon";
 import { isTouchDevice, prefersReducedMotion } from "./utils";
 
 /*
@@ -15,9 +15,6 @@ import { isTouchDevice, prefersReducedMotion } from "./utils";
  * page scrolled. So the canvas spans the whole hero, and the waves fill its bottom part until they rise.
  */
 
-/** Above this (logical px from the top) there's nothing at all: every ribbon's highest crest, less its blur. */
-const TOP = Math.min(...LAYERS.map((L) => RIBBON_H * L.base - 1.35 * L.amp - 4 * L.blur)) - 8;
-
 const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 
 const FRAG = `
@@ -27,8 +24,12 @@ precision highp float;
 precision mediump float;
 #endif
 uniform vec2 uX;      // across: the logical x at the buffer's left edge, and logical px per buffer px
-uniform vec3 uY;      // down: the logical y at the buffer's bottom edge and logical px per buffer row, both as risen,
-                      // and px per row at rest
+uniform vec2 uL[5];   // down, per ribbon (each rises in its turn): the logical y at the buffer's bottom edge and
+                      // logical px per buffer row
+uniform vec2 uM[5];   // per ribbon: its height and how many waves it has, as times their usual (HeroPin's hand-off
+                      // played back: they surge as they come down, then settle)
+uniform float uRest;  // logical px per buffer row at rest (the white fade stays there)
+uniform float uTop;   // above this buffer row no ribbon reaches: nothing at all
 uniform float uAlpha; // the waves' opacity (HeroPin fades them out)
 uniform float uT;     // seconds into the 12 s loop
 uniform vec3 uG[5];   // the gradient's colours, left to right
@@ -36,7 +37,7 @@ uniform vec4 uA[5];   // per ribbon: base, amp, f, k1
 uniform vec4 uB[5];   // per ribbon: k2, ph, alpha, blur
 const float W = ${RIBBON_W}.0;
 const float H = ${RIBBON_H}.0;
-const float TOP = ${TOP.toFixed(1)};
+const float PI = 3.14159265;
 const float TAU = 6.28318531;
 const float OMEGA = TAU / 12.0;
 
@@ -49,32 +50,35 @@ vec3 grad(float x) {
 }
 
 void main() {
-  // at rest the waves stand on the canvas's bottom edge; rising, they lift and stretch (past their bottom edge,
-  // y > H, every ribbon's body goes on down)
-  float y = uY.x - gl_FragCoord.y * uY.y;
-  if (y < TOP) {
+  if (gl_FragCoord.y > uTop) {
     gl_FragColor = vec4(0.0);
     return;
   }
   float x = uX.x + gl_FragCoord.x * uX.y;
-  vec2 px = vec2(uX.y, uY.y); // one buffer pixel, in logical px
   float u = x / W * TAU;
+  float v = u - PI; // more waves squeeze in about the middle (where phones look), the rest staying in place
   vec3 body = grad(x);
   vec4 c = vec4(0.0); // premultiplied
   for (int i = 0; i < 5; i++) {
     vec4 A = uA[i];
     vec4 B = uB[i];
-    if (y < H * A.x - 1.35 * A.y - 4.0 * B.w - 8.0) continue; // above this ribbon: it adds nothing here
-    float p1 = u * A.z + uT * OMEGA * A.w + B.y;
-    float p2 = u * A.z * 2.3 - uT * OMEGA * B.x + B.y * 1.7;
-    float yc = H * A.x + sin(p1) * A.y + sin(p2) * A.y * 0.35;
-    float dydx = (cos(p1) + cos(p2) * 0.805) * A.y * A.z * TAU / W;
+    // at rest the ribbon stands on the canvas's bottom edge; rising, it lifts and stretches (past its bottom edge,
+    // y > H, its body goes on down)
+    vec2 L = uL[i];
+    float y = L.x - gl_FragCoord.y * L.y;
+    float amp = A.y * uM[i].x;
+    float f = A.z * uM[i].y;
+    if (y < H * A.x - 1.35 * amp - 4.0 * B.w - 8.0) continue; // above this ribbon: it adds nothing here
+    float p1 = v * f + PI * A.z + uT * OMEGA * A.w + B.y;
+    float p2 = (v * f + PI * A.z) * 2.3 - uT * OMEGA * B.x + B.y * 1.7;
+    float yc = H * A.x + sin(p1) * amp + sin(p2) * amp * 0.35;
+    float dydx = (cos(p1) + cos(p2) * 0.805) * amp * f * TAU / W;
     float ny = inversesqrt(1.0 + dydx * dydx);
     float d = (y - yc) * ny; // distance below the crest, across it
-    float aa = abs(dydx) * ny * px.x + ny * px.y; // one pixel, across the crest
+    float aa = abs(dydx) * ny * uX.y + ny * L.y; // one pixel, across the crest
     // a blur of standard deviation B.w softens the edge into the normal curve's CDF (a logistic fits it)
     float cov = B.w > 0.0 ? 1.0 / (1.0 + exp(-1.702 * d / B.w)) : clamp(d / aa + 0.5, 0.0, 1.0);
-    float top = H * A.x - A.y;
+    float top = H * A.x - amp;
     float g = clamp((y - top) / (H - top), 0.0, 1.0);
     float sh = g < 0.18 ? 0.55 * (1.0 - g / 0.18) : 0.18 * (g - 0.18) / 0.82;
     float s = B.z * 0.9 * sh;
@@ -84,17 +88,22 @@ void main() {
     c = vec4(crest) + c * (1.0 - crest);
   }
   // the white fade stays at the bottom of the hero, where it is at rest
-  float yRest = H - gl_FragCoord.y * uY.z;
+  float yRest = H - gl_FragCoord.y * uRest;
   float fade = 0.45 * clamp((yRest - H * 0.78) / (H * 0.22), 0.0, 1.0);
   gl_FragColor = (vec4(fade) + c * (1.0 - fade)) * uAlpha;
 }`;
 
-/** Risen all the way, the waves are this much taller than at rest, besides lifted. */
-const RISE_STRETCH = 0.5;
+/** Risen all the way, the waves are this much taller than at rest (3×), besides lifted: they grow as they rise. */
+const RISE_STRETCH = 2;
 /** Where the waves cover everything above their bottom edge, as a share of their height: below the front
  *  ribbon's lowest trough (every other ribbon is above it). Risen, this clears the top of the hero. */
 const FRONT = LAYERS[LAYERS.length - 1];
 const COVER = (RIBBON_H - (RIBBON_H * FRONT.base + 1.35 * FRONT.amp)) / RIBBON_H;
+/** Coming back down (HeroPin's hand-off played back), the waves surge, like water sloshing: each one, as it comes
+ *  down, gets up to `amp` taller and `freq` more waves, and once they are all down they settle back with a bounce
+ *  (their height swinging over and under its usual, every `period` s, dying away over `tau` s), the extra waves
+ *  easing out with it. */
+const SURGE = { amp: 0.6, freq: 0.35, tau: 0.8, period: 1.1 };
 
 /** Drawing-buffer pixels at most (the shader's cost per frame; the part above the waves is nearly free): phones get
  *  their full density on the part shown. */
@@ -132,14 +141,17 @@ function canUseGL() {
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
 /** The ribbons on `cv` with WebGL, or null where it isn't available (use lib/ribbon.ts's 2D drawing then). */
-export function createRibbonGL(cv: HTMLCanvasElement) {
+export function createRibbonGL(cv: HTMLCanvasElement, waveHeight?: WaveHeight) {
   if (!canUseGL()) return null;
   const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
   if (!gl) return null;
   const reduce = prefersReducedMotion();
 
   let uX: WebGLUniformLocation | null = null;
-  let uY: WebGLUniformLocation | null = null;
+  let uL: WebGLUniformLocation | null = null;
+  let uM: WebGLUniformLocation | null = null;
+  let uRest: WebGLUniformLocation | null = null;
+  let uTop: WebGLUniformLocation | null = null;
   let uAlpha: WebGLUniformLocation | null = null;
   let uT: WebGLUniformLocation | null = null;
   const setup = () => {
@@ -156,7 +168,10 @@ export function createRibbonGL(cv: HTMLCanvasElement) {
     gl.uniform4fv(u("uA"), new Float32Array(LAYERS.flatMap((L) => [L.base, L.amp, L.f, L.k1])));
     gl.uniform4fv(u("uB"), new Float32Array(LAYERS.flatMap((L) => [L.k2, L.ph, L.a, L.blur])));
     uX = u("uX");
-    uY = u("uY");
+    uL = u("uL");
+    uM = u("uM");
+    uRest = u("uRest");
+    uTop = u("uTop");
     uAlpha = u("uAlpha");
     uT = u("uT");
   };
@@ -171,6 +186,12 @@ export function createRibbonGL(cv: HTMLCanvasElement) {
   let alpha = 1;
   let lastT = 0;
   let shownAlpha = -1; // the opacity of the frame on the canvas
+  const ys = new Float32Array(LAYERS.length * 2); // uL
+  const ms = new Float32Array(LAYERS.length * 2); // uM
+  // the surge: held while they come back down, then settling from the moment they are all down (a draw's time)
+  let falling = false;
+  let landed = false; // just down: the next draw starts the settling
+  let landAt = -1; // when it started settling (s), or -1: calm
 
   /** Size the element and its drawing buffer (call on mount and resize). */
   const resize = () => {
@@ -181,6 +202,7 @@ export function createRibbonGL(cv: HTMLCanvasElement) {
     cv.style.height = "";
     waveH = cv.offsetHeight || 1;
     cv.style.height = "100%";
+    if (waveHeight) waveH = waveHeight(cv) || waveH;
     // lifted this far, and stretched, their covering part reaches a little past the hero's top
     lift = Math.max(0, cv.offsetHeight * 1.04 - COVER * waveH * (1 + RISE_STRETCH));
     // across: phones show only 390px of its 920, so the element shrinks to that strip and the shader draws just it
@@ -214,15 +236,53 @@ export function createRibbonGL(cv: HTMLCanvasElement) {
     if (gl.isContextLost() || (alpha <= 0 && shownAlpha <= 0)) return; // faded out: nothing to redraw
     shownAlpha = alpha;
     gl.uniform2f(uX, x0, pxX);
-    const s = 1 + rise * RISE_STRETCH;
-    gl.uniform3f(uY, RIBBON_H + (rise * lift * RIBBON_H) / (waveH * s), restPy / s, restPy);
+    if (landed) {
+      landed = false;
+      landAt = t;
+    }
+    let surge = falling ? 1 : 0;
+    let swing = 1;
+    if (!falling && landAt >= 0) {
+      const dt = Math.max(0, t - landAt);
+      surge = Math.exp(-dt / SURGE.tau);
+      swing = Math.cos((dt * 2 * Math.PI) / SURGE.period);
+      if (surge < 0.005) landAt = -1; // settled
+    }
+    // each ribbon in its turn: lifted and stretched as far as it has come up, and surging as far as it has come down
+    // (one still up, covering the hero, doesn't)
+    let top = 0;
+    for (let i = 0; i < LAYERS.length; i++) {
+      const L = LAYERS[i];
+      const e = layerRise(i, rise);
+      const s = 1 + e * RISE_STRETCH;
+      const y0 = RIBBON_H + (e * lift * RIBBON_H) / (waveH * s);
+      const b = surge * (1 - e);
+      const am = 1 + SURGE.amp * b * swing;
+      ys[2 * i] = y0;
+      ys[2 * i + 1] = restPy / s;
+      ms[2 * i] = am;
+      ms[2 * i + 1] = 1 + SURGE.freq * b;
+      // its highest reach (with its blur), in logical px from the top: no ribbon above the highest
+      const reach = RIBBON_H * L.base - 1.35 * L.amp * am - 4 * L.blur - 8;
+      top = Math.max(top, ((y0 - reach) * s) / restPy);
+    }
+    gl.uniform2fv(uL, ys);
+    gl.uniform2fv(uM, ms);
+    gl.uniform1f(uRest, restPy);
+    gl.uniform1f(uTop, top + 1);
     gl.uniform1f(uAlpha, alpha);
     gl.uniform1f(uT, t % 12);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  // HeroPin's rise and fade: the next frame draws them (with reduced motion there's no loop: draw it now)
+  // HeroPin's rise and fade: the next frame draws them (with reduced motion there's no loop: draw it now, and no surge)
   const pose: WavePose = (r, a) => {
+    if (!reduce && r < rise) falling = true; // played back: coming down
+    else if (r > rise) falling = false;
+    if (falling && r <= 0) {
+      falling = false;
+      landed = true;
+    }
     rise = r;
     alpha = a;
     if (reduce) draw(lastT);
