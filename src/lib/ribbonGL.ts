@@ -27,7 +27,7 @@ uniform vec2 uX;      // across: the logical x at the buffer's left edge, and lo
 uniform vec2 uL[5];   // down, per ribbon (each rises in its turn): the logical y at the buffer's bottom edge and
                       // logical px per buffer row
 uniform vec2 uM[5];   // per ribbon: its height and how many waves it has, as times their usual (HeroPin's hand-off
-                      // played back: they surge as they come down, then settle)
+                      // played back: each bounces as it comes down)
 uniform float uRest;  // logical px per buffer row at rest (the white fade stays there)
 uniform float uTop;   // above this buffer row no ribbon reaches: nothing at all
 uniform float uAlpha; // the waves' opacity (HeroPin fades them out)
@@ -99,11 +99,29 @@ const RISE_STRETCH = 2;
  *  ribbon's lowest trough (every other ribbon is above it). Risen, this clears the top of the hero. */
 const FRONT = LAYERS[LAYERS.length - 1];
 const COVER = (RIBBON_H - (RIBBON_H * FRONT.base + 1.35 * FRONT.amp)) / RIBBON_H;
-/** Coming back down (HeroPin's hand-off played back), the waves surge, like water sloshing: each one, as it comes
- *  down, gets up to `amp` taller and `freq` more waves, and once they are all down they settle back with a bounce
- *  (their height swinging over and under its usual, every `period` s, dying away over `tau` s), the extra waves
- *  easing out with it. */
-const SURGE = { amp: 0.6, freq: 0.35, tau: 0.8, period: 1.1 };
+/** Coming back down (HeroPin's hand-off played back), each wave bounces on its own, the moment it is down (they come
+ *  down one after another), unhurried: up until its crest is BOUNCE_TO of the way up the hero, then about half as
+ *  high, then half again, then it settles. Each bounce: its height (`up`, a share of the first) and how long it takes
+ *  (`s`, seconds), eased in and out at both ends, so it never jolts. Up there a wave also has a few more waves, and
+ *  taller ones: SWELL more than its usual at the top of the first bounce. */
+const BOUNCE = [
+  { up: 1, s: 1.3 },
+  { up: 0.45, s: 1 },
+  { up: 0.2, s: 0.8 },
+];
+const BOUNCE_TO = 0.4;
+const SWELL = 0.35;
+const BOUNCE_S = BOUNCE.reduce((n, b) => n + b.s, 0);
+/** How high a wave is `dt` s after it came down, as a share of its first bounce (0: down, at rest). */
+const bounce = (dt: number) => {
+  for (const { up, s } of BOUNCE) {
+    if (dt < s) return up * Math.sin((Math.PI * Math.max(0, dt)) / s) ** 2;
+    dt -= s;
+  }
+  return 0;
+};
+/** Each ribbon's crest at rest (its waves' tops, on average), as a share of the waves' height from the bottom. */
+const CRESTS = LAYERS.map((L) => (RIBBON_H - (RIBBON_H * L.base - L.amp)) / RIBBON_H);
 
 /** Drawing-buffer pixels at most (the shader's cost per frame; the part above the waves is nearly free): phones get
  *  their full density on the part shown. */
@@ -182,16 +200,17 @@ export function createRibbonGL(cv: HTMLCanvasElement, waveHeight?: WaveHeight) {
   let restPy = 1; // logical px per buffer row while the waves haven't risen
   let waveH = 1; // their height at rest (artboard px)
   let lift = 0; // how far up (artboard px) they go once they have risen all the way
+  let hop = LAYERS.map(() => 0); // how far up (artboard px) each one's first bounce takes it
   let rise = 0;
   let alpha = 1;
   let lastT = 0;
   let shownAlpha = -1; // the opacity of the frame on the canvas
   const ys = new Float32Array(LAYERS.length * 2); // uL
   const ms = new Float32Array(LAYERS.length * 2); // uM
-  // the surge: held while they come back down, then settling from the moment they are all down (a draw's time)
-  let falling = false;
-  let landed = false; // just down: the next draw starts the settling
-  let landAt = -1; // when it started settling (s), or -1: calm
+  // each wave's bounce: when it came down (a draw's time, s; -1: not bouncing), and whether it just has (pose saw
+  // it, the next draw starts its bounce)
+  const downAt = LAYERS.map(() => -1);
+  const justDown = LAYERS.map(() => false);
 
   /** Size the element and its drawing buffer (call on mount and resize). */
   const resize = () => {
@@ -205,6 +224,7 @@ export function createRibbonGL(cv: HTMLCanvasElement, waveHeight?: WaveHeight) {
     if (waveHeight) waveH = waveHeight(cv) || waveH;
     // lifted this far, and stretched, their covering part reaches a little past the hero's top
     lift = Math.max(0, cv.offsetHeight * 1.04 - COVER * waveH * (1 + RISE_STRETCH));
+    hop = CRESTS.map((c) => Math.max(0, cv.offsetHeight * BOUNCE_TO - c * waveH));
     // across: phones show only 390px of its 920, so the element shrinks to that strip and the shader draws just it
     const box = cv.getBoundingClientRect();
     const k = cv.offsetWidth ? box.width / cv.offsetWidth : 1; // the artboard's scale
@@ -236,32 +256,29 @@ export function createRibbonGL(cv: HTMLCanvasElement, waveHeight?: WaveHeight) {
     if (gl.isContextLost() || (alpha <= 0 && shownAlpha <= 0)) return; // faded out: nothing to redraw
     shownAlpha = alpha;
     gl.uniform2f(uX, x0, pxX);
-    if (landed) {
-      landed = false;
-      landAt = t;
-    }
-    let surge = falling ? 1 : 0;
-    let swing = 1;
-    if (!falling && landAt >= 0) {
-      const dt = Math.max(0, t - landAt);
-      surge = Math.exp(-dt / SURGE.tau);
-      swing = Math.cos((dt * 2 * Math.PI) / SURGE.period);
-      if (surge < 0.005) landAt = -1; // settled
-    }
-    // each ribbon in its turn: lifted and stretched as far as it has come up, and surging as far as it has come down
-    // (one still up, covering the hero, doesn't)
+    // each ribbon in its turn: lifted and stretched as far as it has come up, and bouncing once it is down again (if
+    // it goes up again meanwhile, its bounce fades as it does: one up, covering the hero, doesn't)
     let top = 0;
     for (let i = 0; i < LAYERS.length; i++) {
       const L = LAYERS[i];
       const e = layerRise(i, rise);
       const s = 1 + e * RISE_STRETCH;
-      const y0 = RIBBON_H + (e * lift * RIBBON_H) / (waveH * s);
-      const b = surge * (1 - e);
-      const am = 1 + SURGE.amp * b * swing;
+      if (justDown[i]) {
+        justDown[i] = false;
+        downAt[i] = t;
+      }
+      let b = 0; // how high it is bouncing (a share of its first bounce)
+      if (downAt[i] >= 0) {
+        const dt = t - downAt[i];
+        if (dt >= BOUNCE_S) downAt[i] = -1; // settled
+        else b = bounce(dt) * (1 - e);
+      }
+      const y0 = RIBBON_H + ((e * lift + b * hop[i]) * RIBBON_H) / (waveH * s);
+      const am = 1 + SWELL * b;
       ys[2 * i] = y0;
       ys[2 * i + 1] = restPy / s;
       ms[2 * i] = am;
-      ms[2 * i + 1] = 1 + SURGE.freq * b;
+      ms[2 * i + 1] = am;
       // its highest reach (with its blur), in logical px from the top: no ribbon above the highest
       const reach = RIBBON_H * L.base - 1.35 * L.amp * am - 4 * L.blur - 8;
       top = Math.max(top, ((y0 - reach) * s) / restPy);
@@ -275,14 +292,11 @@ export function createRibbonGL(cv: HTMLCanvasElement, waveHeight?: WaveHeight) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  // HeroPin's rise and fade: the next frame draws them (with reduced motion there's no loop: draw it now, and no surge)
+  // HeroPin's rise and fade: the next frame draws them (with reduced motion there's no loop: draw it now, and no
+  // bounce). Played back, a wave whose way down ends here bounces.
   const pose: WavePose = (r, a) => {
-    if (!reduce && r < rise) falling = true; // played back: coming down
-    else if (r > rise) falling = false;
-    if (falling && r <= 0) {
-      falling = false;
-      landed = true;
-    }
+    if (!reduce && r < rise)
+      for (let i = 0; i < LAYERS.length; i++) if (layerRise(i, rise) > 0 && layerRise(i, r) <= 0) justDown[i] = true;
     rise = r;
     alpha = a;
     if (reduce) draw(lastT);
