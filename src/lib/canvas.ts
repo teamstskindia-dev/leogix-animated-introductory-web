@@ -11,11 +11,15 @@
 
 export type Ctx = CanvasRenderingContext2D;
 
+/** Device pixels per CSS pixel the canvases are drawn at: at most 2. */
+export function canvasDpr() {
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+
 /** Backing-store scale (device px per logical px), capped at the logical 2× size. */
 export function backingScale(cv: HTMLCanvasElement, logicalW: number) {
   const w = cv.getBoundingClientRect().width;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  return Math.min(1, Math.max(0.05, (w * dpr) / logicalW));
+  return Math.min(1, Math.max(0.05, (w * canvasDpr()) / logicalW));
 }
 
 /** Small offscreen buffer pair: draw shapes into `a`, get them blurred in `b`. */
@@ -45,8 +49,10 @@ export class BlurBuffer {
     return x;
   }
 
-  /** Blur what was drawn (radius in logical px) and paint it over the full target canvas. */
-  end(target: Ctx, blurLogical: number) {
+  /** Blur what was drawn (radius in logical px) and paint it over the full target canvas, `yStretch` times taller
+   *  (for a target with more rows than columns per logical px: the blur stays round, and blurred, it stretches
+   *  without visible loss). */
+  end(target: Ctx, blurLogical: number, yStretch = 1) {
     const x = this.bx;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, this.b.width, this.b.height);
@@ -56,7 +62,7 @@ export class BlurBuffer {
     target.save();
     target.setTransform(1, 0, 0, 1, 0, 0);
     target.imageSmoothingQuality = "high";
-    target.drawImage(this.b, 0, 0, this.b.width * this.down, this.b.height * this.down);
+    target.drawImage(this.b, 0, 0, this.b.width * this.down, this.b.height * this.down * yStretch);
     target.restore();
   }
 }

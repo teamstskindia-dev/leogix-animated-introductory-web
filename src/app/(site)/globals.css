@@ -81,18 +81,27 @@
   }
 
   /* ---------- hero pin: About slides up over the pinned hero ---------- */
-  /* the hero scrolls until its bottom meets the screen's bottom, then holds still */
+  /* the hero is exactly one screen tall, waves and copy and all, and holds still from the start: the hand-off plays
+     in place (HeroPin). Its artboard is as tall as the screen, in artboard px: the copy keeps its place from the top,
+     the waves stand on the bottom */
   .hero-pin > .stage:first-child {
     position: sticky;
-    top: min(0px, calc(100svh - var(--h) * var(--k, 1) * 1px));
+    top: 0;
     z-index: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .hero-pin > .stage:first-child > .art {
+    height: calc(100vh / var(--k, 1));
+    height: calc(100dvh / var(--k, 1));
   }
   /* About sits on the hero (pulled up by the hero's height), pinned mid-screen,
      invisible until the waves dissolve (HeroPin drives opacity/blur/scale) */
   .hero-pin > .stage + .stage {
     position: sticky;
     top: calc((100svh - var(--h) * var(--k, 1) * 1px) / 2);
-    margin-top: calc(-900px * var(--k, 1));
+    margin-top: -100vh;
+    margin-top: -100dvh;
     z-index: 1;
     opacity: 0;
     pointer-events: none;
@@ -107,23 +116,25 @@
   .hero-pin .about-art {
     background: transparent;
   }
+  /* on the hero (and while the hand-off plays) a touch on it doesn't scroll the page: HeroPin plays the hand-off
+     instead. Set by the browser when the touch starts, so iOS can't fling the page on, hero and all */
+  .hero-pin.hold {
+    touch-action: none;
+  }
+  /* the white the hero fades out into, over its waves (which are over its copy and logo) */
   .hero-veil {
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: 7;
     opacity: 0;
     pointer-events: none;
     background: linear-gradient(180deg, var(--bgT), #fff);
   }
-  /* scroll lengths: the hero's extra height over About, then the three phases */
+  /* scroll lengths: the hero's extra height over About, then About's two phases (the hand-off before them plays
+     in place, without scrolling: HeroPin) */
   .pin-base {
-    height: calc((900px - 640px) * var(--k, 1));
-  }
-  [data-phase="rise"] {
-    height: 60svh;
-  }
-  [data-phase="fade"] {
-    height: 70svh;
+    height: max(0px, calc(100vh - 640px * var(--k, 1)));
+    height: max(0px, calc(100dvh - 640px * var(--k, 1)));
   }
   [data-phase="read"] {
     height: 80svh;
@@ -153,7 +164,8 @@
     top: min(0px, calc(100svh - var(--h) * var(--k, 1) * 1px));
   }
   .stack-pin > .pin-spacer {
-    height: 100svh;
+    /* --pin-hold: extra pinned scrolling before the next section comes (Flow sets it, lib/flowPin.ts) */
+    height: calc(100svh + var(--pin-hold, 0px));
   }
 
   /* ---------- shared primitives ---------- */
@@ -235,6 +247,14 @@
     border: 1px solid rgba(255, 255, 255, 0.35);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
+  }
+  /* touch screens: no blur of the CTA's moving colours under it (redone every frame), a little more fill instead */
+  @media (hover: none) and (pointer: coarse) {
+    .btn-glass {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: rgba(255, 255, 255, 0.2);
+    }
   }
 
   /* gradient-tinted icon tile; colour comes from --c */
@@ -907,6 +927,19 @@
     background: radial-gradient(closest-side, var(--c), transparent 70%);
     will-change: transform;
   }
+  /* touch screens: each blob is its own moving layer, larger than the card: at a phone's 3× pixels five of them
+     fill a lot of graphics memory (Safari's budget is tight). Laid out at half the size and scaled back up by
+     --blob-k (End.tsx adds the scale), each layer holds a quarter of the pixels; soft gradients scale up unseen */
+  @media (hover: none) and (pointer: coarse) {
+    .cta .mesh {
+      --blob-k: 2;
+    }
+    .cta .mesh i {
+      width: 55%;
+      height: 70%;
+      transform-origin: 0 0;
+    }
+  }
   .cta .mesh i:nth-child(1) {
     z-index: 5;
     --c: var(--g1);
@@ -1126,6 +1159,13 @@
     opacity: 0.14;
     filter: blur(3px);
   }
+  /* touch screens: fade only. A blur on text is painted on the CPU (Safari above all), and as an item lights up it
+     would be repainted every frame of its transition, mid-scroll */
+  @media (hover: none) and (pointer: coarse) {
+    .mitem.off .mhead {
+      filter: none;
+    }
+  }
   .mitem.off .node {
     transform: scale(0.7);
   }
@@ -1211,15 +1251,16 @@
       height: calc(var(--mh) * 1px);
       transform: scale(var(--km, 1));
     }
-    .hero-pin > .stage:first-child {
-      top: min(0px, calc(100svh - var(--mh) * var(--km, 1) * 1px));
+    .hero-pin > .stage:first-child > .art {
+      height: calc(100vh / var(--km, 1));
+      height: calc(100dvh / var(--km, 1));
     }
     .hero-pin > .stage + .stage {
       top: calc((100svh - var(--mh) * var(--km, 1) * 1px) / 2);
-      margin-top: calc(-780px * var(--km, 1));
     }
     .pin-base {
-      height: calc((780px - 598px) * var(--km, 1));
+      height: max(0px, calc(100vh - 598px * var(--km, 1)));
+      height: max(0px, calc(100dvh - 598px * var(--km, 1)));
     }
     .stack-card {
       border-radius: calc(24px * var(--km, 1)) calc(24px * var(--km, 1)) 0 0;
@@ -1325,14 +1366,26 @@
     }
 
     /* ---- beliefs ---- */
+    /* held on screen while its points light up one by one (Beliefs.tsx sizes it to the screen), so the rows are
+       half as tall: just the number and title, and only the lit row opens up its text */
     .believe-art {
-      padding: 70px 20px 0;
+      padding: 64px 20px 0;
+    }
+    .bfit {
+      position: relative;
+      width: calc(100% / var(--bfit, 1));
+      transform: scale(var(--bfit, 1));
+      transform-origin: 0 0;
     }
     .glowbar {
       left: 0;
       right: 0;
       -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
       mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
+      transition:
+        transform 0.7s var(--ease-out),
+        height 0.7s var(--ease-out),
+        opacity 0.6s;
     }
     .brow {
       grid-template-columns: 66px 1fr;
@@ -1340,11 +1393,26 @@
       gap: 0;
       align-items: start;
       height: auto;
-      padding: 24px 0 28px;
+      padding: 12px 0 13px;
     }
     .brow > :first-child {
       grid-row: span 2;
       margin-top: -3px;
+    }
+    .bdesc {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition:
+        grid-template-rows 0.7s var(--ease-out),
+        opacity 0.6s ease,
+        transform 0.8s var(--ease-out);
+    }
+    .bdesc > div {
+      min-height: 0;
+      overflow: hidden;
+    }
+    .brow.lit .bdesc {
+      grid-template-rows: 1fr;
     }
 
     /* ---- trust ---- */

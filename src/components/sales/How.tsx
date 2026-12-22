@@ -18,10 +18,13 @@ export default function How() {
     const reduce = prefersReducedMotion();
     const scheduled = new Set<HTMLElement>();
     const timers: number[] = [];
+    // in the one-column sticky deck (sales.css) a card plays as soon as it shows, so its illustration is done before
+    // the next card slides over it; in the row, once it is a little way in
+    const deck = (c: HTMLElement) => getComputedStyle(c).position === "sticky";
     const upd = () => {
       cards.forEach((c) => {
         if (scheduled.has(c) || c.classList.contains("on")) return;
-        if (reduce || c.getBoundingClientRect().top < innerHeight * 0.85) {
+        if (reduce || c.getBoundingClientRect().top < innerHeight * (deck(c) ? 1 : 0.85)) {
           scheduled.add(c);
           c.classList.remove("pre");
           timers.push(window.setTimeout(() => c.classList.add("on"), reduce ? 0 : 350));

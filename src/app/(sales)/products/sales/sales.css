@@ -2,7 +2,8 @@
    Changes: the font family points at the self-hosted Urbanist from next/font; for Talk to Leo's live call, the
    button's states (.tb1.on, .tb1:disabled), a smaller transcript (.talk.oncall .line) and the tip (.ttip); on
    phones, the WhatsApp section's phone grows with the screen height and sits centred above the Dock (--ws); the
-   floating Try now button (.trynow). */
+   floating Try now button (.trynow); in the hero, no ecosystem pill, and the cards turn clockwise round the phone
+   on a wheel (--ring-*, Hero.tsx) in place of flying in from the corners. */
 :root{--ink:#1A1D23;--grey:#5C6370;--mute:#9AA0AA;--amber:#FFB547;--orange:#F75831;--coral:#FF6A5B;--rose:#E8406C;--bg:#FFFBF8}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -33,10 +34,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
    the phone and its call animation above it. --stage-scale shrinks the phone and its cards as well: try .8 */
 .hero{--stage-scale:.8}
 .copy{position:relative;z-index:5;text-align:center;max-width:860px;margin:0 auto;padding:100px 24px 0}
-.eco{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 5px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(26,29,35,.07);font-size:13px;font-weight:600;color:var(--grey)}
-.eco img{width:24px;height:24px;padding:3px;border-radius:50%;background:#fff;box-shadow:0 2px 6px -2px rgba(0,0,0,.2)}
-.eco svg{width:12px;height:12px}
-h1{margin-top:22px;font-size:72px;line-height:1.02;font-weight:500;letter-spacing:-.04em;text-wrap:balance}
+h1{font-size:72px;line-height:1.02;font-weight:500;letter-spacing:-.04em;text-wrap:balance}
 h1 .l2{display:block;font-weight:300;font-style:italic;letter-spacing:-.03em}
 h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--rose) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.08em}
 .sub{max-width:700px;margin:24px auto 0;font-size:18px;line-height:1.55;color:var(--grey)}
@@ -51,8 +49,12 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .hear.live .bars i:nth-child(2){animation-delay:-.15s}.hear.live .bars i:nth-child(3){animation-delay:-.3s}.hear.live .bars i:nth-child(4){animation-delay:-.45s}.hear.live .bars i:nth-child(5){animation-delay:-.6s}
 @keyframes vb{0%,100%{height:5px}50%{height:18px}}
 
-/* stage: arc, phone, floating cards */
-.stage{position:relative;z-index:3;height:500px;max-width:1200px;margin:8px auto 0;scale:var(--stage-scale);transform-origin:50% 0}
+/* stage: arc, phone, card wheel. The --ring-* variables shape the ring the cards revolve on (Hero.tsx), in stage px
+   from the stage's top centre: horizontal radius, centre height, radius above and below the centre; how much smaller
+   the cards get over the top than under the bottom (depth); and whether they slide behind the phone over the top (1)
+   or pass in front of it (0). Under the bottom they always pass in front of it. */
+.stage{position:relative;z-index:3;height:500px;max-width:1200px;margin:8px auto 0;scale:var(--stage-scale);transform-origin:50% 0;
+  --ring-rx:395;--ring-cy:246;--ring-ryt:184;--ring-ryb:184;--ring-depth:.14;--ring-behind:1}
 .arc{position:absolute;left:50%;top:110px;width:1500px;height:1500px;transform:translateX(-50%);border-radius:50%;pointer-events:none}
 .arc .ring{position:absolute;inset:0;border-radius:50%;padding:2px;background:conic-gradient(from 0deg,var(--orange) 0deg,var(--rose) 30deg,transparent 62deg,transparent 298deg,var(--amber) 330deg,var(--orange) 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 18px rgba(247,88,49,.55))}
@@ -60,7 +62,7 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .arc .glow{position:absolute;left:50%;top:-140px;width:1000px;height:420px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,138,90,.45),rgba(255,181,71,.18) 50%,transparent 75%);filter:blur(10px);animation:breathe 6s ease-in-out infinite}
 @keyframes breathe{0%,100%{opacity:.75;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.06)}}
 
-.phone{position:absolute;left:50%;top:56px;width:304px;height:640px;margin-left:-152px;border-radius:52px;padding:11px;
+.phone{position:absolute;z-index:5;left:50%;top:56px;width:304px;height:640px;margin-left:-152px;border-radius:52px;padding:11px;
   background:linear-gradient(145deg,#4A4F57,#1E2126 30%,#2B2F35 60%,#15171B);box-shadow:0 0 0 1.5px #0E0F12 inset,0 50px 90px -40px rgba(120,40,10,.6),0 30px 60px -30px rgba(26,29,35,.55)}
 .phone:before{content:"";position:absolute;inset:3px;border-radius:49px;box-shadow:0 0 0 1px rgba(255,255,255,.18) inset;pointer-events:none}
 .phone .side{position:absolute;width:3px;border-radius:2px;background:#2A2D33}
@@ -85,13 +87,30 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 @keyframes plxbar{0%{height:calc(var(--h) * var(--lo))}100%{height:calc(var(--h) * var(--hi))}}
 .plx-time{left:7.436%;top:28.969%;width:8.205%;height:1.896%;background:#1A1D24;color:#C5C8CD;font-size:3.1cqw;line-height:1;font-weight:400;display:flex;align-items:center;justify-content:flex-start;padding-left:.9cqw;font-variant-numeric:tabular-nums}
 
-.card{position:absolute;z-index:6;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);
+/* the wheel's cards all start at the stage's top centre, hidden; Hero.tsx moves them round the ring with transform */
+.card{position:absolute;left:50%;top:0;z-index:6;opacity:0;visibility:hidden;will-change:transform,opacity;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);
   box-shadow:0 24px 50px -24px rgba(120,40,10,.45),0 2px 6px -2px rgba(26,29,35,.08);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 .card .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
 .card b{display:block;font-size:15px;font-weight:700}
 .card small{display:block;font-size:12.5px;color:var(--grey);margin-top:2px}
 .card .k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.c-call{left:calc(50% - 470px);top:70px;width:290px}
+/* 0 new lead: the source (data-src, set by Hero.tsx each time the card comes round) picks the icon and colour */
+.c-lead{width:290px;--src:#0866FF;--src-bg:#EAF2FF}
+.c-lead[data-src="wa"]{--src:#1DA851;--src-bg:#E8F8EE}
+.c-lead[data-src="call"]{--src:var(--orange);--src-bg:#FFF1EA}
+.c-lead .av{background:var(--src-bg);color:var(--src)}
+.c-lead .av svg{display:none}
+.c-lead[data-src="meta"] .i-meta,.c-lead[data-src="wa"] .i-wa,.c-lead[data-src="call"] .i-call{display:block}
+.c-lead .k{color:var(--src)}
+.c-lead .nw{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:99px;background:#FFF1EA;color:var(--orange);font-size:12px;font-weight:700}
+.c-lead .nw i{position:relative;width:7px;height:7px;border-radius:50%;background:var(--orange)}
+.c-lead .nw i:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(247,88,49,.4);animation:ping 1.8s ease-out infinite}
+/* 1 follow-up */
+.c-follow{width:270px}
+.c-follow .av{background:#FFF4E0;color:#D97706}
+.c-follow .k{color:#D97706}
+/* 2 calling */
+.c-call{width:290px}
 .c-call .av{background:var(--orange);position:relative}
 .c-call .av:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(247,88,49,.35);animation:ping 1.8s ease-out infinite}
 @keyframes ping{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
@@ -99,16 +118,22 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .c-call .bars i:nth-child(2){animation-delay:-.15s}.c-call .bars i:nth-child(3){animation-delay:-.3s}.c-call .bars i:nth-child(4){animation-delay:-.45s}.c-call .bars i:nth-child(5){animation-delay:-.6s}
 .c-call .live{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .c-call .t{font-size:12.5px;font-weight:700;color:var(--orange);font-variant-numeric:tabular-nums}
-.c-visit{left:calc(50% + 190px);top:40px;width:280px}
-.c-visit .av{background:#E7F7EC;color:#15803D}
-.c-wa{left:calc(50% + 230px);top:230px;width:260px}
+/* 3 brochure: the ticks turn blue (.read) once the card moves on from where it popped in */
+.c-wa{width:260px}
 .c-wa .av{background:#E8F8EE;color:#1DA851}
-.c-wa .tick{margin-left:auto;color:#3B82F6;font-weight:700;font-size:13px}
-.c-score{left:calc(50% - 420px);top:280px;width:230px;flex-direction:column;align-items:flex-start;gap:10px}
+.c-wa .tick{margin-left:auto;color:#A0A6B0;font-weight:700;font-size:13px;transition:color .4s}
+.c-wa.read .tick{color:#3B82F6}
+/* 4 lead score: the number and the meter count up as the card pops in (Hero.tsx) */
+.c-score{width:230px;flex-direction:column;align-items:flex-start;gap:10px}
 .c-score .row{display:flex;align-items:center;justify-content:space-between;width:100%}
+.c-score .sc{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.c-score .of{font-size:15px;color:var(--mute);font-weight:500}
 .c-score .meter{width:100%;height:8px;border-radius:99px;background:#F3EEEA;overflow:hidden}
 .c-score .meter i{display:block;height:100%;width:88%;border-radius:inherit;background:linear-gradient(90deg,var(--amber),var(--orange),var(--rose))}
 .c-score .hot{font-size:12px;font-weight:700;color:#C2410C;background:#FFF1EA;padding:3px 9px;border-radius:99px}
+/* 5 meeting booked */
+.c-visit{width:280px}
+.c-visit .av{background:#E7F7EC;color:#15803D}
 
 /* entrance + float */
 .rise{opacity:0;transform:translateY(24px);transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
@@ -117,14 +142,11 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .ready .phone.rise{transform:none;transition-duration:1.4s}
 .card.rise{transform:translateY(30px) scale(.94)}
 .ready .card.rise{transform:none}
-/* stage reveal (Hero.tsx adds .in when the stage scrolls into view): phone rises in, cards fly in from the four corners */
+/* stage reveal (Hero.tsx adds .in when the stage scrolls into view): the phone rises in, then the card wheel starts */
 .fly{opacity:0;transition:opacity .8s ease,transform 1.1s cubic-bezier(.18,.9,.24,1.12)}
 .phone.fly{transform:translateY(170px) scale(.88);transition-duration:.9s,1.3s}
-.card.fly{--fx:360px;--fy:240px;transform:translate(calc(var(--sx) * var(--fx)),calc(var(--sy) * var(--fy))) scale(.55) rotate(calc(var(--sx) * 9deg))}
-.c-call{--sx:-1;--sy:-1}.c-visit{--sx:1;--sy:-1}.c-wa{--sx:1;--sy:1}.c-score{--sx:-1;--sy:1}
 .stage.in .fly{opacity:1;transform:none}
 .stage.in .phone.fly{transition-delay:.05s}
-.stage.in .c-call{transition-delay:.55s}.stage.in .c-visit{transition-delay:.7s}.stage.in .c-wa{transition-delay:.85s}.stage.in .c-score{transition-delay:1s}
 .float{animation:float 6s ease-in-out infinite}
 .f2{animation-delay:-1.5s}.f3{animation-delay:-3s}.f4{animation-delay:-4.5s}
 @keyframes float{0%,100%{translate:0 0}50%{translate:0 -10px}}
@@ -202,6 +224,30 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 @media (prefers-reduced-motion:reduce){.bc,.bc *{transition:none!important;animation:none!important}.bc.pre{opacity:1;transform:none}}
 @media (max-width:980px){.bento{grid-template-columns:1fr;max-width:520px}.bc{height:440px}}
 @media (max-width:760px){.how{margin:0 10px;padding:80px 18px 70px;border-radius:30px}.how h2{font-size:34px}.bento{margin-top:40px;gap:12px}.bc{height:420px;padding:26px 22px}.bc h3{font-size:26px}}
+/* one column (phones, tablets) on a screen tall enough for a whole card: the cards are a sticky deck. Each one stops
+   in the middle of the screen (above the Dock, 76px) and holds there alone for --hold of scrolling (the gap between
+   them), then the next slides up over it, a little lower (--deck) so the edges of the ones under it show; the last
+   one holds too, over the empty row after it (.bento:after). Each card's illustration plays as soon as the card
+   shows (How.tsx) and faster than in the row, so it is done before the next card covers it. The section clips its
+   overflow instead of hiding it (hidden would make it a scroll box and unstick the cards; a browser without clip
+   just doesn't stick them), and the cards are opaque so the one under doesn't show through. */
+@media (max-width:980px) and (min-height:600px){
+  .how{overflow:clip}
+  .bento{--bch:440px;--deck:14px;--hold:50vh;--hold:50svh;gap:var(--hold)}
+  .bc:nth-child(n){transition-delay:0s}
+  .conv path{transition:stroke-dashoffset .9s .1s ease}
+  .leadp{transition-duration:.6s;transition-delay:.8s}
+  .ringw .fg{transition:stroke-dashoffset 1s .2s cubic-bezier(.2,.8,.2,1)}
+  .ringw .ck{transition-delay:1s}
+  .ringw .chip:nth-child(1){transition-delay:1.1s}.ringw .chip:nth-child(2){transition-delay:1.2s}.ringw .chip:nth-child(3){transition-delay:1.3s}
+  .bc{position:sticky;top:calc(max(12px,(100vh - 76px - var(--bch)) / 2) + var(--i,0) * var(--deck));top:calc(max(12px,(100svh - 76px - var(--bch)) / 2) + var(--i,0) * var(--deck));
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025)),#100E15;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 -24px 40px -24px rgba(0,0,0,.8)}
+  .bc.loud{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 -24px 40px -24px rgba(0,0,0,.7),0 40px 80px -40px rgba(247,88,49,.8)}
+  .bc:nth-child(2){--i:1}.bc:nth-child(3){--i:2}
+  .bento:after{content:"";height:0}
+}
+@media (max-width:760px) and (min-height:600px){.bento{--bch:420px}}
+@media (max-width:980px) and (prefers-reduced-motion:reduce){.bento{gap:12px}.bc{position:relative;top:auto}.bento:after{display:none}}
 
 
 /* ===== section 3: Leo on WhatsApp (pinned scroll) ===== */
@@ -249,14 +295,23 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 @media (prefers-reduced-motion:reduce){.wa{height:auto}.wpin{position:relative;height:auto;padding:80px 20px}.wfc,.wphone .screen img,.wsteps li{transition:none}}
 
 /* ===== section 4: kinetic statement (pills) ===== */
-/* sticky stack: Kinetic pins (--pin-top, lib/stickyPin.ts) and the WhatsApp section slides over it */
+/* sticky stack: Kinetic is a screen tall with its rows in the middle, so it stops there when it pins (--pin-top,
+   lib/stickyPin.ts) and stays pinned while the page scrolls through the empty .kin-run below it, like the WhatsApp
+   section: Kinetic.tsx brings in a row (.krow.on) for every step scrolled, then WhatsApp slides over it.
+   The run is 3.2 steps: a short lead-in (.2) and one for each of the three rows (Kinetic.tsx LEAD, ROWS), so
+   240vh = 75vh a step (WhatsApp's are ~50vh). Taller run = more scrolling per row; the JS follows this height */
 .kin-stack{position:relative}
-.kin{position:sticky;top:var(--pin-top,0px);z-index:0;padding:70px 20px 110px;background:var(--bg);overflow:hidden}
+.kin{position:sticky;top:var(--pin-top,0px);z-index:0;height:100vh;height:100svh;min-height:520px;display:flex;align-items:center;justify-content:center;padding:70px 20px;background:var(--bg);overflow:hidden}
+.kin-run{height:240vh}
 .krows{display:flex;flex-direction:column;align-items:center;gap:14px}
 .krow{display:flex;align-items:center;gap:14px;transition:transform 1.1s cubic-bezier(.2,.8,.2,1),opacity .9s ease}
-.kin:not(.on) .krow:nth-child(odd){transform:translateX(-140px);opacity:0}
-.kin:not(.on) .krow:nth-child(even){transform:translateX(140px);opacity:0}
-.krow:nth-child(2){transition-delay:.12s}.krow:nth-child(3){transition-delay:.24s}
+.krow:not(.on):nth-child(odd){transform:translateX(-140px);opacity:0}
+.krow:not(.on):nth-child(even){transform:translateX(140px);opacity:0}
+/* as a row comes in, its faces, icons and chip pop in just after it (a row's icons one after another) */
+.krow .kc{transition:transform .6s .25s cubic-bezier(.3,1.6,.5,1)}
+.krow:not(.on) .kc{transform:scale(.4)}
+.krow .kchip{transition:transform .6s .3s cubic-bezier(.3,1.6,.5,1)}
+.krow:not(.on) .kchip{transform:rotate(-40deg) scale(.4)}
 .kp{position:relative;height:118px;border-radius:99px;flex-shrink:0;display:flex;align-items:center;background-size:200% 100%;animation:kdrift 9s ease-in-out infinite alternate}
 @keyframes kdrift{to{background-position:100% 0}}
 .kp.t{padding:0 44px 0 34px;font-size:104px;font-weight:600;letter-spacing:-.045em;line-height:1;color:var(--ink);white-space:nowrap}
@@ -267,9 +322,16 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .kc.av{background:radial-gradient(circle at 35% 30%,#3A3F48,#1A1D23);color:#fff;font-size:34px;font-weight:700;box-shadow:inset 0 0 0 6px rgba(255,255,255,.0),0 0 0 6px #EADCF5}
 .kc.ph{overflow:hidden;background:#ddd;box-shadow:0 0 0 6px var(--ring,#EADCF5)}.kc.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .kp .kc.ph{box-shadow:none;border:6px solid var(--ring)!important}
-.kc.ok{background:linear-gradient(140deg,#C9A7F0,#A27BE0);color:#fff}
-.kc.ok svg{transform:scale(0);transition:transform .6s 1.1s cubic-bezier(.3,1.8,.5,1)}
-.kin.on .kc.ok svg{transform:none}
+/* round icons (row 1: Meta, web, call; row 2: WhatsApp): a white glyph on a coloured disc, popping in after it */
+.kc.ki{color:#fff;box-shadow:0 18px 40px -24px rgba(26,29,35,.45)}
+.kc.ki svg{transform:scale(0);transition:transform .6s .55s cubic-bezier(.3,1.8,.5,1)}
+.krow.on .kc.ki svg{transform:none}
+.krow .kc+.kc{transition-delay:.35s}.krow .kc+.kc svg{transition-delay:.65s}
+.krow .kc+.kc+.kc{transition-delay:.45s}.krow .kc+.kc+.kc svg{transition-delay:.75s}
+.k-meta{background:linear-gradient(140deg,#4F9BFF,#0866FF)}
+.k-web{background:linear-gradient(140deg,#C9A7F0,#A27BE0)}
+.k-call{background:linear-gradient(140deg,#FF9466,#F75831)}
+.k-wa{background:linear-gradient(140deg,#4ADE80,#16A34A)}
 .g1{background-image:linear-gradient(100deg,#FF6A3D 0%,#F5A0C8 45%,#C9A7F0 75%,#E4D3F7 100%)}
 .g2{background-image:linear-gradient(100deg,#E9B949 0%,#C8C25A 45%,#A9D3A0 80%,#B9DDB3 100%)}
 .g3{background-image:linear-gradient(100deg,#7FB2F0 0%,#9FCBD8 50%,#A9D9A8 100%)}
@@ -280,13 +342,13 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 @media (max-width:1100px){.kp.g2{width:240px!important}.kp.g3{width:130px!important}.kp.g4{width:220px!important}.kp{height:92px}.kc{width:92px;height:92px}.kp.t{font-size:80px;padding:0 34px 0 26px}.kc svg{width:36px;height:36px}.kchip{width:58px;height:58px;border-radius:18px}}
 @media (max-width:760px){
   .kp.g2{width:70px!important}.kp.g3{width:52px!important}.kp.g4{width:80px!important}.kp.g3 .kchip{width:30px;height:30px;border-radius:10px}.kp.g3 .kchip svg{width:16px;height:16px}
-  .kin{padding:40px 10px 60px}.krows,.krow{gap:7px}
+  .kin{padding:40px 10px 96px}.krows,.krow{gap:7px}
   .kp{height:52px}.kc{width:52px;height:52px}.kc svg{width:22px;height:22px}.kc.ph{box-shadow:0 0 0 3px var(--ring,#EADCF5)}.kp .kc.ph{border-width:3px!important}
   .kp.t{font-size:34px;padding:0 14px 0 11px;letter-spacing:-.04em}.kp.plain{padding:0 6px}
   .kchip{width:34px;height:34px;border-radius:11px}.kchip svg{width:18px;height:18px}
-  .kin:not(.on) .krow:nth-child(odd){transform:translateX(-60px)}.kin:not(.on) .krow:nth-child(even){transform:translateX(60px)}
+  .krow:not(.on):nth-child(odd){transform:translateX(-60px)}.krow:not(.on):nth-child(even){transform:translateX(60px)}
 }
-@media (prefers-reduced-motion:reduce){.krow{transition:none;transform:none!important;opacity:1!important}.kp{animation:none}.kc.ok svg{transform:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.kin{height:auto;min-height:0}.kin-run{display:none}.krow{transition:none;transform:none!important;opacity:1!important}.kp{animation:none}.krow .kc,.krow .kchip,.kc.ki svg{transition:none}.kc.ki svg{transform:none}}
 
 /* ===== section 5: AI Mode or Manual ===== */
 .mode{padding:150px 20px 150px;background:var(--bg)}
@@ -625,19 +687,23 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .price .smp{text-align:center;margin-top:14px;font-size:12.5px;color:var(--mute)}
 @media (max-width:980px){.plans{grid-template-columns:1fr;max-width:520px}.credits{max-width:520px}}
 @media (max-width:760px){.price{padding:90px 12px 30px}.price h2{font-size:34px}.price .pp{font-size:16px}.plan{padding:26px 22px;border-radius:24px}.plan .pr2 b{font-size:42px}.credits{align-items:flex-start;font-size:13.5px}}
-@media (prefers-reduced-motion:reduce){.rise,.phone.rise,.card.rise,.fly,.phone.fly,.card.fly{opacity:1;transform:none;transition:none}.float,.arc .glow,.c-call .av:after,.c-call .bars i,.screen.playing .plx-bars i{animation:none}}
+@media (prefers-reduced-motion:reduce){.rise,.phone.rise,.card.rise,.fly,.phone.fly{opacity:1;transform:none;transition:none}.float,.arc .glow,.c-call .av:after,.c-lead .nw i:after,.c-call .bars i,.screen.playing .plx-bars i{animation:none}.c-wa .tick{transition:none}}
 
-@media (max-width:1100px){.c-call{left:calc(50% - 400px)}.c-score{left:calc(50% - 380px)}.c-visit{left:calc(50% + 170px)}.c-wa{left:calc(50% + 180px)}}
+/* narrower screens: a tighter wheel and slimmer wide cards, so they clear the phone and the screen edge */
+@media (max-width:1100px){.stage{--ring-rx:350}.c-lead,.c-call{width:270px}}
 @media (max-width:760px){
   .brand{font-size:18px}.brand img{width:30px}
   .copy{padding-top:40px}h1{font-size:38px}.sub{font-size:16px}
   .acts{flex-direction:column;gap:8px}.go,.hear{width:100%;max-width:320px;justify-content:center}
-  .stage{height:430px;margin-top:20px}
+  /* the same ring, compact: behind the phone over its top, in front of it under the call player. The cards are
+     slimmer and shrink more on the far side, so they clear the phone where they slip behind it (the sides) */
+  .stage{height:430px;margin-top:20px;--ring-rx:182;--ring-cy:198;--ring-ryt:132;--ring-ryb:132;--ring-depth:.44;--ring-behind:1}
   .arc{width:900px;height:900px;top:120px}
   .phone{transform-origin:top center;scale:.8;top:56px}
-  .c-call{left:10px;top:0;width:224px;padding:10px 12px;gap:10px}.c-call small{display:none}.c-call .av{width:38px;height:38px}
-  .c-visit{left:auto;right:10px;top:250px;width:206px;padding:10px 12px;gap:10px}.c-visit .av{width:38px;height:38px}
-  .c-wa,.c-score{display:none}
-  .card.fly{--fx:150px;--fy:160px}
-  .card b{font-size:13.5px}.card small{font-size:11.5px}
+  .card{padding:8px 10px;gap:8px;border-radius:16px}.card .av{width:32px;height:32px;font-size:13px}.card .av svg{width:17px;height:17px}
+  .card>div{min-width:0}.card b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{display:none}.card .k{font-size:10px}
+  .c-lead{width:164px}.c-lead .nw{display:none}
+  .c-follow{width:176px}.c-call{width:185px}.c-wa{width:176px}.c-visit{width:181px}
+  .c-call .live{gap:4px}.c-call .t{font-size:11px}
+  .c-score{width:150px;gap:6px}.c-score .sc{font-size:20px}.c-score .of{font-size:12px}.c-score .hot{font-size:11px;padding:2px 8px}
 }

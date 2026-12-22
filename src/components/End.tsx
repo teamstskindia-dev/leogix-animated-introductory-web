@@ -23,16 +23,21 @@ export default function End() {
     let W = 0;
     let H = 0;
     let half: { w: number; h: number }[] = [];
+    // touch screens lay the blobs out smaller and scale them back up by --blob-k (globals.css), from their top left
+    let k = 1;
+    let scale = "";
     const measure = () => {
       W = mesh.clientWidth;
       H = mesh.clientHeight;
-      half = els.map((el) => ({ w: el.offsetWidth / 2, h: el.offsetHeight / 2 }));
+      k = parseFloat(getComputedStyle(mesh).getPropertyValue("--blob-k")) || 1;
+      scale = k === 1 ? "" : ` scale(${k})`;
+      half = els.map((el) => ({ w: (el.offsetWidth * k) / 2, h: (el.offsetHeight * k) / 2 }));
     };
     const place = () => {
       field.blobs.forEach((b, i) => {
         const x = b.p.x * W - half[i].w;
         const y = b.p.y * H - half[i].h;
-        els[i].style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+        els[i].style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${scale}`;
       });
     };
     measure();

@@ -58,6 +58,15 @@
 .dock * {
   box-sizing: border-box;
 }
+/* touch screens: no backdrop blur. The Dock floats over the whole page, so blurring whatever scrolls under it is
+   redone every frame of every scroll, the costliest thing on a phone's GPU: a near-opaque fill instead */
+@media (hover: none) and (pointer: coarse) {
+  .dock {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.88);
+  }
+}
 .dock.solid {
   background: rgba(255, 255, 255, 0.86);
 }

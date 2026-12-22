@@ -9,7 +9,6 @@ export default function Hero() {
       h={900}
       mh={780}
       id="home"
-      className="rounded-b-[32px] max-md:rounded-b-[calc(24px*var(--km))]"
       artClassName="hero-art"
     >
       <div className="hero-glow" />
@@ -26,7 +25,7 @@ export default function Hero() {
       </div>
 
       {/* copy */}
-      <div data-hero-copy className="hero-copy absolute inset-x-0 z-[3] text-center will-change-[transform,opacity] max-md:top-[116px]">
+      <div data-hero-copy className="hero-copy absolute inset-x-0 z-[3] text-center will-change-[opacity] max-md:top-[116px]">
         <div className="mb-[26px] inline-flex h-[34px] items-center gap-2 rounded-full border border-[rgba(26,29,35,.07)] bg-white/80 pr-3.5 pl-1.5 text-[13px] font-semibold text-grey max-md:mb-[21px] max-md:text-[12px]">
           <span className="flex">
             {[LOGO.sales, LOGO.ask, LOGO.support].map((src) => (

@@ -24,7 +24,8 @@ export default function SalesPage() {
         <div style={{ height: 24 }} />
         <How />
       </div>
-      {/* sticky stack: Kinetic pins inside this wrapper while WhatsApp slides over it */}
+      {/* sticky stack: Kinetic stops mid-screen inside this wrapper, plays its rows one per step of scrolling, like
+          WhatsApp (over a run it renders after itself), then stays pinned while WhatsApp slides over it */}
       <div className="kin-stack">
         <Kinetic />
         <WhatsApp />

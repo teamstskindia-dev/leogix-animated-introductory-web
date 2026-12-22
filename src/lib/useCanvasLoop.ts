@@ -3,14 +3,25 @@
 import { useEffect, type RefObject } from "react";
 import { isTouchDevice, prefersReducedMotion } from "./utils";
 
-type Renderer = { resize: () => void; draw: (t: number) => void };
+type Renderer = {
+  resize: () => void;
+  draw: (t: number) => void;
+  /** cheap to draw (on the GPU, lib/ribbonGL.ts): touch screens don't cap its frame rate or pause it while scrolling */
+  light?: boolean;
+};
 
 /** Touch screens (phones, tablets) redraw at most this often: the waves move slowly, and the main thread keeps room
  *  for scrolling. */
 const TOUCH_FPS = 30;
+/** Touch screens don't redraw at all while the page scrolls, until it has been still this long (ms): the canvas
+ *  holds its last frame, and the phone's main thread and GPU are all the scroll's. */
+const SCROLL_REST_MS = 150;
 
-/** What the canvases' on-screen size depends on: the page's width (every artboard scales with it) and the pixel ratio. */
-const sizeKey = () => `${document.documentElement.clientWidth}x${window.devicePixelRatio}`;
+/** What the canvases' on-screen size depends on: the page's width (every artboard scales with it), the pixel ratio,
+ *  and on desktops the window's height (the hero is a screen tall). Not on phones: their address bar showing or
+ *  hiding changes it all the time, and the hero's canvas just scales a touch then (its waves are a share of it). */
+const sizeKey = () =>
+  `${document.documentElement.clientWidth}x${window.devicePixelRatio}x${isTouchDevice() ? "" : innerHeight}`;
 
 /**
  * Drive an animated canvas: sized to the screen, redrawn every frame while
@@ -20,8 +31,6 @@ const sizeKey = () => `${document.documentElement.clientWidth}x${window.devicePi
 export function useCanvasLoop(
   ref: RefObject<HTMLCanvasElement | null>,
   create: (cv: HTMLCanvasElement) => Renderer,
-  /** checked on scroll: while it returns true the loop pauses (e.g. the canvas is faded out) */
-  pausedWhen?: (cv: HTMLCanvasElement) => boolean,
 ) {
   useEffect(() => {
     const cv = ref.current;
@@ -30,17 +39,22 @@ export function useCanvasLoop(
     const reduce = prefersReducedMotion();
     let raf = 0;
     let visible = true;
-    let covered = false;
     // the shortest time between two draws (a few ms early is fine: frames don't land exactly on time)
-    const gap = isTouchDevice() ? 1000 / TOUCH_FPS - 4 : 0;
+    const throttle = isTouchDevice() && !r.light;
+    const gap = throttle ? 1000 / TOUCH_FPS - 4 : 0;
     let drawn = -Infinity;
+    // touch screens: when the page last scrolled (no redraws until it has rested, SCROLL_REST_MS)
+    let scrolledAt = -Infinity;
+    const onScroll = () => (scrolledAt = performance.now());
+    if (throttle) window.addEventListener("scroll", onScroll, { passive: true });
 
     const frame = (ts: number) => {
-      if (reduce || ts - drawn >= gap) {
+      // a blank canvas (first frame, or just resized) is always drawn
+      if (reduce || drawn === -Infinity || (ts - drawn >= gap && ts - scrolledAt >= SCROLL_REST_MS)) {
         drawn = ts;
         r.draw(reduce ? 0 : ts / 1000);
       }
-      raf = !reduce && visible && !covered ? requestAnimationFrame(frame) : 0;
+      raf = !reduce && visible ? requestAnimationFrame(frame) : 0;
     };
     const restart = () => {
       cancelAnimationFrame(raf);
@@ -50,13 +64,10 @@ export function useCanvasLoop(
     r.resize();
     restart();
 
-    // re-fit the backing store when the on-screen size changes. Phones fire resize whenever the address bar shows
-    // or hides, which changes only the height: re-fitting then would reallocate the canvases for nothing.
+    // re-fit the backing store when the on-screen size changes (sizeKey)
     let size = sizeKey();
     let pending = 0;
-    const onResize = () => {
-      if (sizeKey() === size) return;
-      size = sizeKey();
+    const refit = () => {
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(() => {
         r.resize(); // clears the canvas: draw again on the next frame
@@ -64,34 +75,27 @@ export function useCanvasLoop(
         if (!raf) restart();
       });
     };
+    const onResize = () => {
+      if (sizeKey() === size) return;
+      size = sizeKey();
+      refit();
+    };
     window.addEventListener("resize", onResize);
 
     // only animate while on screen
     const io = new IntersectionObserver(([e]) => {
       const was = visible;
       visible = e.isIntersecting;
-      if (visible && !was && !covered && !reduce) restart();
+      if (visible && !was && !reduce) restart();
     });
     io.observe(cv);
-
-    // pause while the caller says there's nothing to show
-    const onCover = () => {
-      if (!pausedWhen) return;
-      const was = covered;
-      covered = pausedWhen(cv);
-      if (was && !covered && visible && !reduce && !raf) restart();
-    };
-    if (pausedWhen) {
-      window.addEventListener("scroll", onCover, { passive: true });
-      onCover();
-    }
 
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(pending);
       window.removeEventListener("resize", onResize);
       io.disconnect();
-      window.removeEventListener("scroll", onCover);
+      window.removeEventListener("scroll", onScroll);
     };
-  }, [ref, create, pausedWhen]);
+  }, [ref, create]);
 }

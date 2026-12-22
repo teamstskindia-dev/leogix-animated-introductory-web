@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // dev server only: accept requests from any host (LAN IPs, phones, tunnels).
+  // Next refuses a bare "*" / "**", so "**.*" = any hostname with a dot (every IPv4 and domain).
+  allowedDevOrigins: ["**.*"],
   async headers() {
     return [
       {

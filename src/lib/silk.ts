@@ -1,5 +1,5 @@
 import { GRADIENT } from "./palette";
-import { BlurBuffer, backingScale, type Ctx } from "./canvas";
+import { BlurBuffer, backingScale, canvasDpr, type Ctx } from "./canvas";
 
 /* Seven bending silk bands sweeping up the dark "1 mind" card — logical canvas 840×1248. */
 export const SILK_W = 840;
@@ -53,7 +53,7 @@ export function createSilk(cv: HTMLCanvasElement) {
 
   const resize = () => {
     sx = backingScale(cv, W);
-    const h = cv.getBoundingClientRect().height * Math.min(window.devicePixelRatio || 1, 2);
+    const h = cv.getBoundingClientRect().height * canvasDpr();
     sy = Math.min(1, Math.max(0.05, h / H));
     cv.width = Math.round(W * sx);
     cv.height = Math.round(H * sy);
