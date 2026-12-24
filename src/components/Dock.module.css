@@ -205,6 +205,7 @@
   font-weight: 600;
   font-size: var(--talk-font);
   text-decoration: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
 }
@@ -282,6 +283,13 @@
   color: var(--soon);
 }
 
+/* small tablets: room for all the links and both buttons */
+@media (max-width: 860px) {
+  .dock.small {
+    --lk-pad-x: 11px;
+  }
+}
+
 /* phones: keep in step with PHONE_QUERY in lib/nav.ts */
 @media (max-width: 767px) {
   .dock {
@@ -293,6 +301,15 @@
     --lk-pad-y: 8px;
     --lk-pad-x: 11px;
     --lk-font: 13.5px;
+    --talk-pad: 12px;
+  }
+  /* with two buttons there is no room for "Home" once both show (past the hero): the logo next to it goes to the same place */
+  .dock.solid .homeLk {
+    max-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    opacity: 0;
+    visibility: hidden;
   }
   .dock .lk.hideSm {
     display: none;
@@ -328,5 +345,7 @@
   }
   .dock.small {
     --lk-pad-x: 8px;
+    --talk-pad: 10px;
+    --talk-font: 12.5px;
   }
 }

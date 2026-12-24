@@ -188,7 +188,7 @@ export default function Dock({ variant }: { variant: DockVariant }) {
           <img src={LOGO.mark} alt="" />
         </a>
       </span>
-      <a className={lk(nav.home.section)} href={nav.home.href}>
+      <a className={lk(nav.home.section, nav.signIn && s.homeLk)} href={nav.home.href}>
         {nav.home.label}
       </a>
       <button
@@ -208,6 +208,11 @@ export default function Dock({ variant }: { variant: DockVariant }) {
           {l.label}
         </a>
       ))}
+      {nav.signIn && (
+        <a className={s.talk} href={nav.signIn.href} target="_blank" rel="noopener noreferrer">
+          {nav.signIn.label}
+        </a>
+      )}
       <span className={s.ex}>
         <a className={s.talk} href={nav.cta.href}>
           {nav.cta.label}
