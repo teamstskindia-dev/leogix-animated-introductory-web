@@ -2,8 +2,12 @@
    Changes: the font family points at the self-hosted Urbanist from next/font; for Talk to Leo's live call, the
    button's states (.tb1.on, .tb1:disabled), a smaller transcript (.talk.oncall .line) and the tip (.ttip); on
    phones, the WhatsApp section's phone grows with the screen height and sits centred above the Dock (--ws); the
-   floating Try now button (.trynow); in the hero, no ecosystem pill, and the cards turn clockwise round the phone
-   on a wheel (--ring-*, Hero.tsx) in place of flying in from the corners. */
+   floating Try now button (.trynow); in the hero, no ecosystem pill, and the cards pop up beside the phone one by
+   one while its screen (built in HTML, .scr) plays the same story (Hero.tsx), in place of flying in from the corners;
+   the hero is one screen tall and pinned, and the first bit of scrolling glides the phone up over the copy, which
+   stays put and fades out, to the middle of a white screen, as the homepage's hero plays its hand-off (.hero-white,
+   --lp, lib/handoff.ts), then it stays pinned over an empty run (.hero-run) and plays its story a step for every bit
+   scrolled, like Kinetic's rows. */
 :root{--ink:#1A1D23;--grey:#5C6370;--mute:#9AA0AA;--amber:#FFB547;--orange:#F75831;--coral:#FF6A5B;--rose:#E8406C;--bg:#FFFBF8}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -16,12 +20,23 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 :focus-visible{outline:2px solid var(--orange);outline-offset:3px;border-radius:12px}
 
 /* ===== hero ===== */
-/* sticky stack: the hero pins once its bottom reaches the viewport bottom (--pin-top, lib/stickyPin.ts) and How slides over it */
+/* sticky stack: the hero is one screen tall and pinned from the start; the first bit of scrolling plays the glide in
+   place (Hero.tsx, lib/handoff.ts), then the hero stays pinned while the page scrolls through the empty .hero-run
+   below it, Hero.tsx playing a step of its story (a card and its screen) for every step scrolled, like Kinetic; then
+   How slides over the pinned hero. While on the hero or gliding, a touch on it doesn't scroll the page (.hold, set by
+   lib/handoff.ts): the glide plays instead.
+   The run is 5.3 steps: a short lead-in (.3) and one for each card after the first (Hero.tsx LEAD, STEPS), the last
+   of them as long again before How comes up, so 265vh = 50vh a step. Taller run = more scrolling per step; the JS
+   follows this height */
 .hero-stack{position:relative}
-.hero{position:sticky;top:var(--pin-top,0px);z-index:0;min-height:max(100svh,860px);overflow:hidden;background:
+.hero-stack.hold{touch-action:none}
+.hero-run{height:265vh}
+.hero{position:sticky;top:0;z-index:0;height:100vh;height:100dvh;overflow:hidden;background:
   radial-gradient(1200px 520px at 50% -10%,#FFFFFF 30%,transparent 70%),
   linear-gradient(180deg,#FFFDFB 0%,#FFF6F0 55%,#FFEDE3 100%)}
 .grain{position:absolute;inset:0;pointer-events:none;opacity:.35;background-image:radial-gradient(rgba(26,29,35,.05) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 70%);mask-image:linear-gradient(180deg,#000,transparent 70%)}
+/* the white the hero turns as the glide plays (Hero.tsx sets its opacity), over the gradient and grain */
+.hero-white{position:absolute;inset:0;z-index:1;background:#fff;opacity:0;pointer-events:none}
 
 /* brand (the footer uses it) */
 .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.01em}
@@ -31,8 +46,9 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 /* copy */
 /* hero fit (Dock navbar: lib/nav.ts). Wider screens: the Dock floats at the top over the hero (20px down, 48px tall),
    so the copy starts below it at 100px. Phones: the Dock is at the bottom, so the copy starts high (40px) to lift
-   the phone and its call animation above it. --stage-scale shrinks the phone and its cards as well: try .8 */
-.hero{--stage-scale:.8}
+   the phone and its call animation above it. --stage-scale shrinks the phone and its cards as well: try .8.
+   --lift-top/--lift-bottom: the screen's edges the Dock covers, so the glide centres the phone between them */
+.hero{--stage-scale:.8;--lift-top:76px;--lift-bottom:0px}
 .copy{position:relative;z-index:5;text-align:center;max-width:860px;margin:0 auto;padding:100px 24px 0}
 h1{font-size:72px;line-height:1.02;font-weight:500;letter-spacing:-.04em;text-wrap:balance}
 h1 .l2{display:block;font-weight:300;font-style:italic;letter-spacing:-.03em}
@@ -49,12 +65,14 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .hear.live .bars i:nth-child(2){animation-delay:-.15s}.hear.live .bars i:nth-child(3){animation-delay:-.3s}.hear.live .bars i:nth-child(4){animation-delay:-.45s}.hear.live .bars i:nth-child(5){animation-delay:-.6s}
 @keyframes vb{0%,100%{height:5px}50%{height:18px}}
 
-/* stage: arc, phone, card wheel. The --ring-* variables shape the ring the cards revolve on (Hero.tsx), in stage px
-   from the stage's top centre: horizontal radius, centre height, radius above and below the centre; how much smaller
-   the cards get over the top than under the bottom (depth); and whether they slide behind the phone over the top (1)
-   or pass in front of it (0). Under the bottom they always pass in front of it. */
+/* stage: arc, phone, the story's cards. The glide (Hero.tsx sets --lp, 0 → 1, eased) moves it up from below the copy
+   till the phone's middle (--lift-from, measured down the hero) is midway between --lift-top and --lift-bottom: on a
+   phone's small viewport height (svh), so it doesn't jump as iOS's toolbars come and go. While it does (.lifted) it
+   rides over the copy */
 .stage{position:relative;z-index:3;height:500px;max-width:1200px;margin:8px auto 0;scale:var(--stage-scale);transform-origin:50% 0;
-  --ring-rx:395;--ring-cy:246;--ring-ryt:184;--ring-ryb:184;--ring-depth:.14;--ring-behind:1}
+  translate:0 calc(var(--lp,0) * (var(--lift-top) + (100vh - var(--lift-top) - var(--lift-bottom)) / 2 - var(--lift-from,0px)));
+  translate:0 calc(var(--lp,0) * (var(--lift-top) + (100svh - var(--lift-top) - var(--lift-bottom)) / 2 - var(--lift-from,0px)))}
+.hero.lifted .stage{z-index:8}
 .arc{position:absolute;left:50%;top:110px;width:1500px;height:1500px;transform:translateX(-50%);border-radius:50%;pointer-events:none}
 .arc .ring{position:absolute;inset:0;border-radius:50%;padding:2px;background:conic-gradient(from 0deg,var(--orange) 0deg,var(--rose) 30deg,transparent 62deg,transparent 298deg,var(--amber) 330deg,var(--orange) 360deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 18px rgba(247,88,49,.55))}
@@ -72,58 +90,233 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .status .icons{display:flex;gap:5px;align-items:center}
 .island{position:absolute;top:10px;left:50%;width:96px;height:28px;margin-left:-48px;border-radius:20px;background:#0B0C0E;z-index:3}
 .screen img{position:absolute;left:0;top:44px;width:100%;height:auto;display:block}
-.plx{position:absolute;left:0;top:44px;width:100%;aspect-ratio:780/1688;pointer-events:none;z-index:1;container-type:inline-size}
-.plx>*{position:absolute}
-.plx-btn,.plx-time{opacity:0;transition:opacity .35s ease}
-.screen.playing .plx-btn,.screen.playing .plx-time{opacity:1}
-.plx-btn{left:8.205%;top:22.038%;width:12.308%;aspect-ratio:1;border-radius:50%;background:#F75831;display:flex;align-items:center;justify-content:center;gap:.65cqw}
-.plx-btn i{width:.7cqw;height:2.2cqw;border-radius:.2cqw;background:#F6FFF2}
-.plx-wave{left:22.308%;top:22.749%;width:70.769%;height:4.502%;background:#1A1D24}
-.plx-bars{position:absolute;left:1.812%;right:1.812%;top:10.526%;bottom:10.526%}
-.plx-bars.hot{clip-path:inset(-60% calc(100% - var(--plx,0) * 100%) -60% 0)}
-.plx-bars i{position:absolute;top:50%;translate:0 -50%;height:var(--h);min-height:1.1cqw;border-radius:99px;background:#606165}
-.plx-bars.hot i{background:#F75831}
-.screen.playing .plx-bars i{animation:plxbar var(--dur) ease-in-out var(--del) infinite alternate}
+/* waveform bars (Hero.tsx): while the audio plays each one bounces between --lo and --hi of its height --h */
 @keyframes plxbar{0%{height:calc(var(--h) * var(--lo))}100%{height:calc(var(--h) * var(--hi))}}
-.plx-time{left:7.436%;top:28.969%;width:8.205%;height:1.896%;background:#1A1D24;color:#C5C8CD;font-size:3.1cqw;line-height:1;font-weight:400;display:flex;align-items:center;justify-content:flex-start;padding-left:.9cqw;font-variant-numeric:tabular-nums}
 
-/* the wheel's cards all start at the stage's top centre, hidden; Hero.tsx moves them round the ring with transform */
-.card{position:absolute;left:50%;top:0;z-index:6;opacity:0;visibility:hidden;will-change:transform,opacity;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);
-  box-shadow:0 24px 50px -24px rgba(120,40,10,.45),0 2px 6px -2px rgba(26,29,35,.08);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+/* the phone's screens, built like the app's own (Hero.tsx turns .on as the story moves on): A the leads list,
+   B the WhatsApp chat, C the live call, D the call's page with its summary. 282px wide below the 44px status bar;
+   what matters sits in the top 300px or so, as the hero's fade (and on phones the Dock) covers the phone's lower
+   part. A screen coming in fades in from a little to the right while the last one fades out */
+.scr{position:absolute;left:0;right:0;top:44px;bottom:0;opacity:0;visibility:hidden;transform:translateX(26px);font-size:10.5px;line-height:1.36;color:var(--ink);
+  transition:opacity .4s ease,visibility 0s .4s,transform 0s .4s}
+.scr.on{z-index:1;opacity:1;visibility:visible;transform:none;transition:opacity .45s ease .08s,visibility 0s,transform .6s cubic-bezier(.2,.8,.2,1) .08s}
+.scr b{font-weight:700}
+.scr small{display:block;font-size:9px;color:var(--grey)}
+.sc-sp{flex:1}
+.sc-lv{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--orange) 55%,var(--rose));color:#fff;font-size:10px;line-height:1}
+.sc-ia{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;flex-shrink:0;font-size:10px;font-weight:700}
+.sc-o{background:var(--orange);color:#fff}.sc-g{background:#E8F8EE;color:#1DA851}.sc-v{background:#EEF2FF;color:#4F46E5}.sc-a{background:#FFF4E0;color:#D97706}
+.sc-ib{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#F2F3F5}
+.sc-bar{display:flex;align-items:center;justify-content:space-between;height:36px;padding:0 10px;background:#fff;border-bottom:1px solid #ECEDF0}
+.sc-lp{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:99px;background:#FFF1EA;color:#C2410C;font-size:9.5px;font-weight:700}
+.sc-lp i{width:6px;height:6px;border-radius:50%;background:var(--orange);animation:sc-dot 1.4s ease-in-out infinite}
+@keyframes sc-dot{50%{opacity:.35}}
+.sc-tko{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:99px;border:1px solid #D5D8DD;font-size:9.5px;font-weight:700}
+.sc-dt{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px 2px}
+.sc-dt b{display:block;font-size:14.5px;line-height:1.15;letter-spacing:-.01em}
+.sc-dt small{font-size:8.5px}
+/* chat feeds: messages pop in (.on) one under another; the list moves up once they run past the feed (Hero.tsx) */
+.sc-feed{position:relative;overflow:hidden}
+.sc-feed>div{position:relative;display:flex;flex-direction:column;gap:6px;padding:8px;transition:transform .55s cubic-bezier(.2,.8,.2,1)}
+.sc-m{align-self:flex-start;opacity:0;transform:translateY(8px) scale(.96);transform-origin:0 100%;transition:opacity .3s ease,transform .45s cubic-bezier(.34,1.4,.64,1)}
+.sc-m.on{opacity:1;transform:none}
+.sc-m.sc-leo-b{align-self:flex-end;transform-origin:100% 100%}
+.sc-lb{display:block;font-size:7.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--grey)}
+.sc-leo-b .sc-lb{color:#C2410C}
+
+/* A: the leads list. Rahul's row slides in at the top (.in) and Leo takes him (.asg); then a toast */
+.sc-top{display:flex;align-items:center;gap:7px;height:40px;padding:0 12px;font-size:12.5px;font-weight:600}
+.sc-ws,.sc-me{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1A1D23;color:#fff;font-size:8px;font-weight:700}
+.sc-me{width:24px;height:24px;background:#2A2D33;font-size:8.5px}
+.sc-bell{position:relative;display:grid;margin-right:4px}
+.sc-bell:after{content:"";position:absolute;right:0;top:0;width:5px;height:5px;border-radius:50%;background:#F04438}
+.sc-lh{display:flex;align-items:baseline;justify-content:space-between;padding:2px 14px 0}
+.sc-lh b{font-size:17px;letter-spacing:-.01em}
+.sc-lh small{font-size:9.5px}
+.sc-chips{display:flex;gap:5px;padding:7px 12px 9px}
+.sc-chips span{display:inline-flex;align-items:center;height:20px;padding:0 9px;border-radius:99px;background:#fff;color:var(--grey);font-size:9px;font-weight:600}
+.sc-chips span:first-child{background:#1A1D23;color:#fff}
+.sc-ls{display:flex;flex-direction:column;gap:7px;padding:0 10px;transform:translateY(-57px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.sc-ls.in{transform:none}
+.sc-row{display:flex;align-items:center;gap:9px;height:50px;padding:0 10px;border-radius:13px;background:#fff;box-shadow:0 1px 2px rgba(26,29,35,.04)}
+.sc-row>div{flex:1;min-width:0}
+.sc-row b{display:block;font-size:11.5px}
+.sc-row small{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-row em{margin-left:5px;padding:1px 5px;border-radius:99px;background:#FFF1EA;color:var(--orange);font-size:7.5px;font-style:normal;vertical-align:1px}
+.sc-leo,.sc-un,.sc-hu{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;font-size:8.5px;font-weight:700;white-space:nowrap}
+.sc-leo{background:#FFF1EA;color:var(--orange)}
+.sc-un{background:#F1F2F4;color:#7A808A}
+.sc-hu{background:#EEF2FF;color:#4F46E5}
+.sc-who{display:grid;justify-items:end}
+.sc-who>*{grid-area:1/1}
+.sc-new{opacity:0;scale:.95;transition:opacity .4s ease .15s,scale .55s cubic-bezier(.34,1.56,.64,1) .15s,box-shadow .5s ease}
+.sc-ls.in .sc-new{opacity:1;scale:1;box-shadow:0 0 0 1.5px rgba(247,88,49,.5),0 10px 20px -12px rgba(247,88,49,.7)}
+.sc-new .sc-ia{background:#EAF2FF;color:#0866FF}
+.sc-new .sc-un{transition:opacity .2s ease,scale .25s ease}
+.sc-new .sc-leo{opacity:0;scale:.5;transition:opacity .25s ease .1s,scale .55s cubic-bezier(.34,1.56,.64,1) .1s}
+.sc-new.asg .sc-un{opacity:0;scale:.6}
+.sc-new.asg .sc-leo{opacity:1;scale:1}
+.sc-toast{position:absolute;left:50%;top:250px;display:flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 5px;border-radius:99px;background:#1A1D23;color:#fff;font-size:10px;font-weight:600;white-space:nowrap;
+  box-shadow:0 14px 26px -12px rgba(26,29,35,.65);opacity:0;translate:-50% 12px;transition:opacity .3s ease,translate .55s cubic-bezier(.34,1.56,.64,1)}
+.sc-toast.on{opacity:1;translate:-50% 0}
+.sc-toast small{display:inline;color:var(--mute);font-size:10px;font-weight:500}
+
+/* B: the WhatsApp chat. Leo's brochure (its ticks turn blue, .read), Rahul typing then asking for a call (.typed),
+   Leo's reply; then the follow-up's notification drops in (.sc-nb.on) */
+.sc-wa{background:#EFE7E1}
+.sc-wt{display:flex;align-items:center;gap:8px;height:46px;padding:0 10px 0 8px;background:#fff}
+.sc-wt b{display:block;font-size:12.5px;line-height:1.2}
+.sc-wf{height:214px}
+.sc-day{align-self:center;padding:3px 9px;border-radius:99px;background:#FBF8F5;color:var(--grey);font-size:8.5px;font-weight:600}
+.sc-bub{max-width:80%;padding:6px 9px 4px;border-radius:12px;background:#fff;box-shadow:0 1px 1px rgba(26,29,35,.06)}
+.sc-bub.sc-leo-b{background:#D9F8D0}
+.sc-tm{display:block;margin-top:2px;text-align:right;font-size:7.5px;color:#8A9099}
+.sc-tk{margin-left:3px;font-weight:700;transition:color .4s ease}
+.sc-bub.read .sc-tk{color:#3B82F6}
+.sc-pdf{display:flex;align-items:center;gap:6px;margin-top:5px;padding:6px 8px;border-radius:8px;background:#C6EDBE;font-size:9px;font-weight:700}
+.sc-pdf svg{flex-shrink:0;color:var(--orange)}
+.sc-slot{display:grid;max-width:80%}
+.sc-slot>*{grid-area:1/1}
+.sc-slot .sc-bub{max-width:none;opacity:0;transform:scale(.96);transform-origin:0 0;transition:opacity .3s ease,transform .4s cubic-bezier(.34,1.4,.64,1)}
+.sc-slot.typed .sc-bub{opacity:1;transform:none}
+.sc-typing{justify-self:start;align-self:start;display:flex;gap:3px;padding:9px 10px;border-radius:12px;background:#fff;transition:opacity .2s ease}
+.sc-slot.typed .sc-typing{opacity:0}
+.sc-typing i{width:5px;height:5px;border-radius:50%;background:#A0A6B0;animation:sc-type 1s ease-in-out infinite}
+.sc-typing i:nth-child(2){animation-delay:.15s}.sc-typing i:nth-child(3){animation-delay:.3s}
+@keyframes sc-type{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-3px);opacity:1}}
+.sc-nb{position:absolute;left:7px;right:7px;top:4px;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:15px;background:rgba(250,250,252,.94);
+  box-shadow:0 12px 28px -10px rgba(26,29,35,.45),0 0 0 1px rgba(26,29,35,.05);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  transform:translateY(calc(-100% - 52px));transition:transform .45s cubic-bezier(.55,0,.75,.2)}
+.sc-nb.on{transform:none;transition:transform .65s cubic-bezier(.34,1.4,.64,1)}
+.sc-ap{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,var(--amber),var(--orange) 55%,var(--rose));color:#fff}
+.sc-nb>div{flex:1;min-width:0}
+.sc-ah{display:flex;justify-content:space-between;font-size:7.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A9099}
+.sc-nb b{display:block;margin-top:1px;font-size:10.5px}
+
+/* C: the live call. Ringing, then live (.live): the timer runs, the waveform moves and the transcript comes in */
+.sc-call .sc-bar{height:28px;background:none;border:0}
+.sc-cc{margin:6px 10px 0;padding:11px 12px 12px;border-radius:16px;background:#1A1D24;color:#fff}
+.sc-cr{display:flex;align-items:center;gap:10px}
+.sc-cr b{display:block;font-size:12px}
+.sc-ca{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;flex-shrink:0;background:var(--orange);font-size:12px;font-weight:700}
+.sc-ca:before,.sc-ca:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(247,88,49,.5);animation:ping 1.8s ease-out infinite}
+.sc-ca:after{animation-delay:-.9s}
+.sc-st{display:grid;margin-top:2px;font-size:9.5px;color:#C5C8CD}
+.sc-st>*{grid-area:1/1;transition:opacity .3s ease}
+.sc-tmr{display:inline-flex;align-items:center;gap:5px;opacity:0;font-variant-numeric:tabular-nums}
+.sc-tmr i{width:6px;height:6px;border-radius:50%;background:#4ADE80}
+.sc-call.live .sc-rg{opacity:0}
+.sc-call.live .sc-tmr{opacity:1}
+.sc-tag{align-self:flex-start;margin-left:auto;padding:3px 7px;border-radius:99px;background:#2A2D35;color:#C5C8CD;font-size:8px;font-weight:600;white-space:nowrap}
+.sc-cw{display:flex;align-items:center;gap:2.5px;height:26px;margin-top:10px}
+.sc-cw i{flex:1;height:calc(var(--h) * .3);min-height:3px;border-radius:99px;background:#4A4D55;transition:background .3s ease,height .3s ease}
+.sc-call.live .sc-cw i{height:var(--h);background:var(--orange);animation:plxbar var(--dur) ease-in-out var(--del) infinite alternate}
+.sc-tf{height:122px;margin-top:6px;-webkit-mask-image:linear-gradient(transparent,#000 10px);mask-image:linear-gradient(transparent,#000 10px)}
+.sc-tb{max-width:84%;padding:6px 9px;border-radius:11px;background:#fff;font-size:10px;line-height:1.32}
+.sc-tb.sc-leo-b{background:#FFF1EA}
+
+/* D: the call's page. The recording plays (.playing), Leo writes the summary (.writing, then .typing till .done),
+   what Leo learned pops in, "Meeting booked" (.mtg), then the page scrolls up (.up) to the next step */
+.sc-in{transition:transform .8s cubic-bezier(.45,0,.2,1)}
+.sc-sum.up .sc-in{transform:translateY(-46px)}
+.sc-pc{margin:4px 10px 0;padding:10px 12px;border-radius:16px;background:#1A1D24;color:#C5C8CD;font-size:8.5px}
+.sc-p1{display:flex;align-items:center;gap:7px}
+.sc-bk{display:grid}
+.sc-bk>*{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;height:19px;padding:0 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.sc-rec{background:#2A2D35;transition:opacity .2s ease,scale .25s ease}
+.sc-mb{background:#1C3A28;color:#4ADE80;opacity:0;scale:.5;transition:opacity .25s ease,scale .55s cubic-bezier(.34,1.56,.64,1)}
+.sc-sum.mtg .sc-rec{opacity:0;scale:.6}
+.sc-sum.mtg .sc-mb{opacity:1;scale:1}
+.sc-p2{display:flex;align-items:center;gap:9px;margin:8px 0 6px}
+.sc-pb{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;flex-shrink:0;background:var(--orange);color:#fff}
+.sc-ps{display:none;gap:2.5px}
+.sc-ps i{width:2.5px;height:9px;border-radius:1px;background:#fff}
+.sc-sum.playing .sc-pp{display:none}
+.sc-sum.playing .sc-ps{display:flex}
+.sc-pw{position:relative;flex:1;height:22px}
+.sc-pw>span{position:absolute;inset:0;display:flex;align-items:center;gap:2px}
+.sc-pw i{flex:1;height:var(--h);min-height:3px;border-radius:99px;background:#606165}
+.sc-pw .sc-pg{clip-path:inset(-60% calc(100% - var(--plx,0) * 100%) -60% 0)}
+.sc-pw .sc-pg i{background:var(--orange)}
+.sc-sum.playing .sc-pw i{animation:plxbar var(--dur) ease-in-out var(--del) infinite alternate}
+.sc-p3{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.sc-x{padding:1px 6px;border:1px solid #4A4D55;border-radius:99px;color:#E5E7EB;font-weight:700}
+.sc-tabs{display:flex;margin:6px 10px 0;padding:3px;border-radius:99px;background:#fff;font-size:8.5px;font-weight:600}
+.sc-tabs span{flex:1;padding:4px 0;border-radius:99px;text-align:center;color:#3A3F47}
+.sc-tabs .sc-act{background:var(--orange);color:#fff}
+.sc-sm{margin:6px 10px 0;padding:9px 11px;border-radius:14px;background:#fff}
+.sc-sh{display:flex;align-items:center;justify-content:space-between;font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#C2410C}
+.sc-wr{letter-spacing:0;text-transform:none;font-weight:600;color:transparent;opacity:0;transition:opacity .3s ease;
+  background:linear-gradient(90deg,#9AA0AA 40%,var(--orange) 50%,#9AA0AA 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;animation:sc-shim 1.6s linear infinite}
+.sc-sm.writing .sc-wr{opacity:1}
+.sc-sb{display:grid;margin-top:4px}
+.sc-sb>*{grid-area:1/1}
+.sc-gh{visibility:hidden}
+.sc-sk{display:flex;flex-direction:column;gap:6px;padding-top:4px;opacity:0;transition:opacity .25s ease}
+.sc-sm.writing:not(.typing) .sc-sk{opacity:1}
+.sc-sk i{height:8px;border-radius:99px;background:linear-gradient(90deg,#F1EEEB 30%,#FBE0D2 50%,#F1EEEB 70%) 0 0/300% 100%;animation:sc-shim 1.4s linear infinite}
+.sc-sk i:nth-child(2){width:90%}.sc-sk i:nth-child(3){width:60%}
+.sc-caret{display:inline-block;width:1.5px;height:11px;margin-left:1px;vertical-align:-1px;background:var(--orange);opacity:0}
+.sc-sm.typing:not(.done) .sc-caret{opacity:1;animation:sc-caret .8s steps(1) infinite}
+@keyframes sc-shim{0%{background-position:100% 0}100%{background-position:0 0}}
+@keyframes sc-caret{50%{opacity:0}}
+.sc-lr{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 10px 0}
+.sc-lr>span{padding:5px 6px;border-radius:10px;background:#fff;opacity:0;scale:.8;transition:opacity .3s ease,scale .5s cubic-bezier(.34,1.56,.64,1)}
+.sc-lr>span.on{opacity:1;scale:1}
+.sc-lr small{font-size:7px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sc-lr b{display:block;font-size:9.5px;white-space:nowrap}
+.sc-nx{margin:6px 10px 0;padding:9px 11px;border-radius:14px;background:#E8F6EC;opacity:0;transform:translateY(12px);transition:opacity .35s ease,transform .55s cubic-bezier(.34,1.4,.64,1)}
+.sc-nx.on{opacity:1;transform:none}
+.sc-nx small{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#15803D}
+.sc-nx p{margin-top:2px;font-size:10px}
+
+/* the story's cards (Hero.tsx turns .on at each one's step): each pops out of the phone's side, left (.l) or right
+   (.r), its inner edge --edge from the stage's centre and its top --y down the stage, and pops back in when the loop
+   ends. Three a side, the middle ones a little further out */
+.card{position:absolute;top:var(--y);z-index:6;opacity:0;visibility:hidden;will-change:transform,opacity;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 24px 50px -24px rgba(120,40,10,.45),0 2px 6px -2px rgba(26,29,35,.08);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  transform:translateX(var(--from)) scale(.55);transition:transform .3s cubic-bezier(.55,0,.75,.2),opacity .22s ease .06s,visibility 0s .3s}
+.card.l{right:calc(50% + var(--edge));transform-origin:100% 50%;--from:44px}
+.card.r{left:calc(50% + var(--edge));transform-origin:0 50%;--from:-44px}
+.card.on{opacity:1;visibility:visible;transform:none;transition:transform .65s cubic-bezier(.34,1.56,.64,1),opacity .25s ease,visibility 0s}
+.c-lead{--y:34px;--edge:182px}.c-follow{--y:160px;--edge:214px}.c-score{--y:284px;--edge:182px}
+.c-wa{--y:92px;--edge:182px}.c-call{--y:218px;--edge:214px}.c-visit{--y:346px;--edge:182px}
 .card .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
 .card b{display:block;font-size:15px;font-weight:700}
 .card small{display:block;font-size:12.5px;color:var(--grey);margin-top:2px}
 .card .k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-/* 0 new lead: the source (data-src, set by Hero.tsx each time the card comes round) picks the icon and colour */
-.c-lead{width:290px;--src:#0866FF;--src-bg:#EAF2FF}
-.c-lead[data-src="wa"]{--src:#1DA851;--src-bg:#E8F8EE}
-.c-lead[data-src="call"]{--src:var(--orange);--src-bg:#FFF1EA}
-.c-lead .av{background:var(--src-bg);color:var(--src)}
-.c-lead .av svg{display:none}
-.c-lead[data-src="meta"] .i-meta,.c-lead[data-src="wa"] .i-wa,.c-lead[data-src="call"] .i-call{display:block}
-.c-lead .k{color:var(--src)}
+/* 1 new lead, from Meta ads */
+.c-lead{width:290px}
+.c-lead .av{background:#EAF2FF;color:#0866FF}
+.c-lead .k{color:#0866FF}
 .c-lead .nw{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:99px;background:#FFF1EA;color:var(--orange);font-size:12px;font-weight:700}
 .c-lead .nw i{position:relative;width:7px;height:7px;border-radius:50%;background:var(--orange)}
 .c-lead .nw i:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(247,88,49,.4);animation:ping 1.8s ease-out infinite}
-/* 1 follow-up */
+/* 3 follow-up */
 .c-follow{width:270px}
 .c-follow .av{background:#FFF4E0;color:#D97706}
 .c-follow .k{color:#D97706}
-/* 2 calling */
+/* 4 calling; once the call is over (.done) it reads "Call ended" with the call's length, in green */
 .c-call{width:290px}
 .c-call .av{background:var(--orange);position:relative}
 .c-call .av:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(247,88,49,.35);animation:ping 1.8s ease-out infinite}
 @keyframes ping{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.c-call .k{color:var(--orange)}
+.c-call .k2{display:none;color:#15803D}
+.c-call.done .k1{display:none}.c-call.done .k2{display:inline}
+.c-call.done .av:after{animation:none;opacity:0}
 .c-call .bars i{background:var(--orange);opacity:1;animation:vb .8s ease-in-out infinite}
 .c-call .bars i:nth-child(2){animation-delay:-.15s}.c-call .bars i:nth-child(3){animation-delay:-.3s}.c-call .bars i:nth-child(4){animation-delay:-.45s}.c-call .bars i:nth-child(5){animation-delay:-.6s}
+.c-call.done .bars i{animation:none;height:5px;background:#15803D}
 .c-call .live{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .c-call .t{font-size:12.5px;font-weight:700;color:var(--orange);font-variant-numeric:tabular-nums}
-/* 3 brochure: the ticks turn blue (.read) once the card moves on from where it popped in */
+.c-call.done .t{color:#15803D}
+/* 2 brochure on WhatsApp: the ticks turn blue (.read) a moment after it pops out */
 .c-wa{width:260px}
 .c-wa .av{background:#E8F8EE;color:#1DA851}
 .c-wa .tick{margin-left:auto;color:#A0A6B0;font-weight:700;font-size:13px;transition:color .4s}
 .c-wa.read .tick{color:#3B82F6}
-/* 4 lead score: the number and the meter count up as the card pops in (Hero.tsx) */
+/* 5 lead score: the number and the meter count up as the card pops out (Hero.tsx) */
 .c-score{width:230px;flex-direction:column;align-items:flex-start;gap:10px}
 .c-score .row{display:flex;align-items:center;justify-content:space-between;width:100%}
 .c-score .sc{font-size:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -131,7 +324,7 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .c-score .meter{width:100%;height:8px;border-radius:99px;background:#F3EEEA;overflow:hidden}
 .c-score .meter i{display:block;height:100%;width:88%;border-radius:inherit;background:linear-gradient(90deg,var(--amber),var(--orange),var(--rose))}
 .c-score .hot{font-size:12px;font-weight:700;color:#C2410C;background:#FFF1EA;padding:3px 9px;border-radius:99px}
-/* 5 meeting booked */
+/* 6 site visit booked */
 .c-visit{width:280px}
 .c-visit .av{background:#E7F7EC;color:#15803D}
 
@@ -142,7 +335,7 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .ready .phone.rise{transform:none;transition-duration:1.4s}
 .card.rise{transform:translateY(30px) scale(.94)}
 .ready .card.rise{transform:none}
-/* stage reveal (Hero.tsx adds .in when the stage scrolls into view): the phone rises in, then the card wheel starts */
+/* stage reveal (Hero.tsx adds .in when the stage scrolls into view): the phone rises in, then the story starts */
 .fly{opacity:0;transition:opacity .8s ease,transform 1.1s cubic-bezier(.18,.9,.24,1.12)}
 .phone.fly{transform:translateY(170px) scale(.88);transition-duration:.9s,1.3s}
 .stage.in .fly{opacity:1;transform:none}
@@ -687,23 +880,28 @@ h1 .g{background:linear-gradient(100deg,var(--amber) 0%,var(--orange) 45%,var(--
 .price .smp{text-align:center;margin-top:14px;font-size:12.5px;color:var(--mute)}
 @media (max-width:980px){.plans{grid-template-columns:1fr;max-width:520px}.credits{max-width:520px}}
 @media (max-width:760px){.price{padding:90px 12px 30px}.price h2{font-size:34px}.price .pp{font-size:16px}.plan{padding:26px 22px;border-radius:24px}.plan .pr2 b{font-size:42px}.credits{align-items:flex-start;font-size:13.5px}}
-@media (prefers-reduced-motion:reduce){.rise,.phone.rise,.card.rise,.fly,.phone.fly{opacity:1;transform:none;transition:none}.float,.arc .glow,.c-call .av:after,.c-lead .nw i:after,.c-call .bars i,.screen.playing .plx-bars i{animation:none}.c-wa .tick{transition:none}}
+@media (prefers-reduced-motion:reduce){.rise,.phone.rise,.card.rise,.fly,.phone.fly{opacity:1;transform:none;transition:none}.float,.arc .glow,.c-call .av:after,.c-lead .nw i:after,.c-call .bars i{animation:none}.c-wa .tick{transition:none}
+  /* the hero's story stands still at its end (Hero.tsx), with no run to scroll through: no pops, slides or moving bars */
+  .stage .card,.stage .card *,.scr,.scr *,.scr :before,.scr :after{transition:none!important;animation:none!important}
+  .hero-run{display:none}}
 
-/* narrower screens: a tighter wheel and slimmer wide cards, so they clear the phone and the screen edge */
-@media (max-width:1100px){.stage{--ring-rx:350}.c-lead,.c-call{width:270px}}
+/* narrower screens: the cards closer in and the wide ones slimmer, so they clear the phone and the screen edge */
+@media (max-width:1100px){.c-lead,.c-call{width:270px}.c-lead,.c-wa,.c-score,.c-visit{--edge:170px}.c-follow,.c-call{--edge:190px}}
 @media (max-width:760px){
   .brand{font-size:18px}.brand img{width:30px}
   .copy{padding-top:40px}h1{font-size:38px}.sub{font-size:16px}
+  .hero{--lift-top:12px;--lift-bottom:76px}
   .acts{flex-direction:column;gap:8px}.go,.hear{width:100%;max-width:320px;justify-content:center}
-  /* the same ring, compact: behind the phone over its top, in front of it under the call player. The cards are
-     slimmer and shrink more on the far side, so they clear the phone where they slip behind it (the sides) */
-  .stage{height:430px;margin-top:20px;--ring-rx:182;--ring-cy:198;--ring-ryt:132;--ring-ryb:132;--ring-depth:.44;--ring-behind:1}
+  /* one card a side (Hero.tsx swaps them), slimmer and over the phone's edges: the left one up by the screen's
+     top, the right one lower down */
+  .stage{height:430px;margin-top:20px}
+  .card{--edge:52px}.card.l{--y:62px;--from:22px}.card.r{--y:232px;--from:-22px}
   .arc{width:900px;height:900px;top:120px}
   .phone{transform-origin:top center;scale:.8;top:56px}
   .card{padding:8px 10px;gap:8px;border-radius:16px}.card .av{width:32px;height:32px;font-size:13px}.card .av svg{width:17px;height:17px}
   .card>div{min-width:0}.card b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card small{display:none}.card .k{font-size:10px}
   .c-lead{width:164px}.c-lead .nw{display:none}
-  .c-follow{width:176px}.c-call{width:185px}.c-wa{width:176px}.c-visit{width:181px}
+  .c-follow{width:176px}.c-call{width:178px}.c-wa{width:176px}.c-visit{width:176px}
   .c-call .live{gap:4px}.c-call .t{font-size:11px}
   .c-score{width:150px;gap:6px}.c-score .sc{font-size:20px}.c-score .of{font-size:12px}.c-score .hot{font-size:11px;padding:2px 8px}
 }
