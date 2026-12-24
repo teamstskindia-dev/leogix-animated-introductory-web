@@ -1,5 +1,5 @@
 import type { ProductSlug } from "@/lib/content";
-import { SALES_CONTACT_URL } from "@/lib/sales/site";
+import { LOGIN_URL, SALES_CONTACT_URL } from "@/lib/sales/site";
 
 /**
  * The floating Dock navbar (components/Dock.tsx) is the same on every page; only its links and the screen edge it
@@ -48,6 +48,8 @@ export type DockNav = {
   soonHref: string;
   /** links after "Products", in page order */
   links: DockLink[];
+  /** a second dark button, before cta, shown over the hero too: opens the product's app in a new tab. Left out: no button */
+  signIn?: { label: string; href: string };
   /** the dark button at the end (Sales: the page's Book a demo popup) */
   cta: { label: string; href: string };
 };
@@ -67,8 +69,8 @@ export const DOCK: Record<DockVariant, DockNav> = {
     cta: { label: "Contact us", href: "#endStage" },
   },
   // Wider screens: at the top over the hero, where the bottom of the screen is the phone and its call animation;
-  // at the bottom once past it. Phones: always at the bottom, small, with only Home and Products next to the logo
-  // and "Book a demo" (sales.css keeps the hero's top margin short there so the phone animation clears it).
+  // at the bottom once past it. Phones: always at the bottom, small, with only Products next to the logo and
+  // the two buttons once past the hero, Home, Products and "Sign in" over it (sales.css keeps the hero's top margin short there so the phone animation clears it).
   sales: {
     position: "bottom",
     heroPosition: "top",
@@ -82,6 +84,7 @@ export const DOCK: Record<DockVariant, DockNav> = {
       { label: "Pricing", href: "#pricing", section: "pricing", hideSm: true },
       { label: "FAQ", href: "#faq", section: "faq", hideSm: true },
     ],
+    signIn: { label: "Sign in", href: LOGIN_URL },
     cta: { label: "Book a demo", href: SALES_CONTACT_URL },
   },
 };
